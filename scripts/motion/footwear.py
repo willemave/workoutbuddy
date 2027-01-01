@@ -9,6 +9,7 @@ from mesh_shapes import (
 
 NAVY = (0.087, 0.124, 0.204)
 ORANGE = (0.984, 0.399, 0.081)
+CORAL = (0.920, 0.330, 0.380)
 
 
 def _sock(cx: float, tag: str) -> MeshPart:
@@ -31,7 +32,7 @@ def _sock(cx: float, tag: str) -> MeshPart:
     return points, faces, colors, tag
 
 
-def _sole(cx: float, tag: str) -> MeshPart:
+def _sole(cx: float, tag: str, accent: tuple[float, float, float] = ORANGE) -> MeshPart:
     def sole_sdf(x, y, z):
         mid = sd_capsule(x, y, z, cx, 0.015, -0.010, cx, 0.015, 0.162, 0.044, 0.049)
         heel = sd_ellipsoid(x, y, z, cx, 0.016, -0.016, 0.044, 0.017, 0.046)
@@ -60,13 +61,13 @@ def _sole(cx: float, tag: str) -> MeshPart:
     colors = np.tile(PALETTE["shoe_sole"], (len(points), 1))
     rubber = np.clip((0.008 - edge) / 0.003, 0, 1)
     tint(colors, (0.166, 0.189, 0.262), rubber)
-    tint(colors, ORANGE, rubber * np.clip((0.014 - tread) / 0.006, 0, 1))
+    tint(colors, accent, rubber * np.clip((0.014 - tread) / 0.006, 0, 1))
     gaps = np.min(abs(tread[:, None] - slots), axis=1)
     tint(colors, (0.58, 0.54, 0.47), rubber * np.clip((0.004 - gaps) / 0.003, 0, 1))
     return points, faces, colors, tag
 
 
-def _upper(cx: float, tag: str) -> MeshPart:
+def _upper(cx: float, tag: str, accent: tuple[float, float, float] = ORANGE) -> MeshPart:
     # Distance forward, half-width, instep and base heights in millimetres.
     # The dorsal toe cap supports the foot in kneeling poses.
     profile = np.array([
@@ -101,7 +102,7 @@ def _upper(cx: float, tag: str) -> MeshPart:
     tint(colors, NAVY, (0.043 - heel) / 0.005)
     collar = np.clip((y - 0.053 - 0.14 * z) / 0.008, 0, 1) * np.clip((0.055 - z) / 0.020, 0, 1)
     tint(colors, NAVY, collar)
-    tint(colors, ORANGE, (0.008 - abs(heel - 0.045)) / 0.003)
+    tint(colors, accent, (0.008 - abs(heel - 0.045)) / 0.003)
     toe = z + 0.37 * (0.06 - y) + 0.35 * x
     tint(colors, (0.81, 0.78, 0.735), (toe - 0.197) / 0.006)
 
@@ -119,8 +120,9 @@ def _upper(cx: float, tag: str) -> MeshPart:
     return points, faces, colors, tag
 
 
-def footwear(sign: float) -> list[MeshPart]:
+def footwear(sign: float, female: bool = False) -> list[MeshPart]:
     cx = sign * 0.105
     leg = "leg_neg" if sign < 0 else "leg_pos"
     shoe = "shoe_neg" if sign < 0 else "shoe_pos"
-    return [_sock(cx, leg), _sole(cx, shoe), _upper(cx, shoe)]
+    accent = CORAL if female else ORANGE
+    return [_sock(cx, leg), _sole(cx, shoe, accent), _upper(cx, shoe, accent)]

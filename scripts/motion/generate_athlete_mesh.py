@@ -38,10 +38,54 @@ from sportswear import collar, drape, jersey, shorts, shorts_weights
 # Crisp single-material anatomical & clothing shells
 # ---------------------------------------------------------------------------
 
-def build_shirt_shell() -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
-    """Orange athletic crew-neck shirt with a fitted hem at the waistband."""
+def build_shirt_shell(female: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
+    """Athletic jersey shell with dedicated anatomical proportions for male and female."""
     def sdf(x, y, z):
         ax = np.abs(x)
+        if female:
+            # Feminine ribcage keeping ribs width at y=1.30 inside [0.275, 0.320] (side-arm-raise)
+            # and shrug cuff-to-rib gap <= 10 mm, while locking the rear mid-back on the exact male
+            # supine/bench plane (-0.1078 at y=1.21..1.27, -0.1145 at y=1.33..1.39).
+            chest = sd_elliptic_capsule(x, y, z, 0.0, 1.24, 0.0000, 0.0, 1.400, -0.0098, 0.1465, 0.158, 0.1035, 0.0992)
+            # Hourglass waist pinching laterally to 0.105 at y~1.10 while keeping rear lumbar
+            # (-0.098) and prone midline (+0.120) aligned with the exact mat planes.
+            waist_upper = sd_elliptic_capsule(x, y, z, 0.0, 1.10, 0.0050, 0.0, 1.24, 0.0000, 0.105, 0.1465, 0.0967, 0.1035)
+            waist_lower = sd_elliptic_capsule(x, y, z, 0.0, 0.93, 0.0012, 0.0, 1.10, 0.0050, 0.144, 0.105, 0.0960, 0.0967)
+            # Natural athletic jersey drape over a sculpted female bust raised to anatomical
+            # mid-chest height (y~1.348) so prone chest contact (dead-stop/hand-release push-up)
+            # hits the mat cleanly while preserving a crisp collarbone slope & under-bust line.
+            bust_main = sd_ellipsoid(ax, y, z, 0.058, 1.348, 0.0602, 0.070, 0.056, 0.065)
+            bust_bridge = sd_ellipsoid(x, y, z, 0.0, 1.348, 0.0522, 0.066, 0.046, 0.058)
+            bust_upper = sd_ellipsoid(ax, y, z, 0.054, 1.386, 0.0420, 0.060, 0.042, 0.048)
+            bust = smin(smin(bust_main, bust_bridge, 0.032), bust_upper, 0.028)
+            # Upper-back shoulder-blade support matching the exact male supine/bench/wall plane.
+            back = sd_ellipsoid(ax, y, z, 0.072, 1.360, -0.0544, 0.080, 0.080, 0.0590)
+            # Softer traps keeping y > 1.50 shoulder marker (side-arm-raise) and barbell rest line.
+            traps = sd_capsule(ax, y, z, 0.046, 1.494, -0.014, 0.176, 1.454, -0.003, 0.042, 0.058)
+            # Smooth athletic front core plane keeping prone superman & reverse-snow-angel grounded
+            # while pulling lower belly (y<0.99) back to +0.104 so bone 0 never dips below mat.
+            abdomen = sd_ellipsoid(x, y, z, 0.0, 1.115, 0.0315, 0.084, 0.112, 0.085)
+
+            torso = smin(waist_lower, waist_upper, 0.034)
+            torso = smin(torso, chest, 0.030)
+            torso = smin(torso, bust, 0.030)
+            torso = smin(torso, back, 0.034)
+            torso = smin(torso, traps, 0.026)
+            torso = smin(torso, abdomen, 0.030)
+
+            # Fitted athletic short sleeves keeping clamshell, back-squat, front-squat, and plank-shoulder-tap contacts.
+            sleeve = sd_capsule(ax, y, z, 0.150, 1.450, 0.0015, 0.345, 1.450, 0.000, 0.074, 0.063)
+            sleeve = smax(sleeve, ax - 0.342, 0.005)
+
+            shirt = smin(torso, sleeve, 0.024)
+            shirt = smax(shirt, 0.927 - y, 0.005)
+            # Wider, lower feminine scoop neckline tucked cleanly inside the collar trim (zero seam).
+            radius = np.hypot(x, (z + 0.001) * 1.04)
+            opening = np.minimum(0.067 - radius, y - 1.425)
+            height = 1.504 - 0.073 * np.clip((z + 0.005) / 0.072, 0.0, 1.0) ** 1.6
+            edge = height + 0.065 * np.clip((radius - 0.077) / 0.08, 0, 1)
+            return smax(smax(shirt, opening, 0.006), y - edge, 0.007)
+
         # Leave room for the upper arms when both hands share a handle.
         chest = sd_elliptic_capsule(x, y, z, 0.0, 1.24, 0.004, 0.0, 1.390, 0.006, 0.130, 0.163, 0.108, 0.118)
         waist = sd_elliptic_capsule(x, y, z, 0.0, 0.93, 0.006, 0.0, 1.24, 0.004, 0.142, 0.125, 0.098, 0.106)
@@ -76,13 +120,28 @@ def build_shirt_shell() -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
         color=PALETTE["shirt"],
         tag="shirt",
         smooth_iters=8,
-    ))
+    ), female=female)
 
 
-def build_shorts_shell() -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
+def build_shorts_shell(female: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
     """Deep navy athletic shorts with a continuous seat and independent legs."""
     def sdf(x, y, z):
         ax = np.abs(x)
+        if female:
+            # Preserve the exact lower seat/pelvis base for saddle, box, hip-abduction,
+            # and clamshell contacts while curving fuller through the upper hips into the slim waist.
+            pelvis = sd_elliptic_capsule(x, y, z, 0.0, 0.864, -0.002, 0.0, 0.946, 0.000, 0.163, 0.141, 0.099, 0.089)
+            glutes = sd_ellipsoid(ax, y, z, 0.074, 0.865, -0.044, 0.080, 0.078, 0.058)
+            leg_short = sd_capsule(ax, y, z, 0.106, 0.845, 0.000, 0.106, 0.672, 0.004, 0.076, 0.077)
+            shorts = smin(smin(pelvis, glutes, 0.018), leg_short, 0.014)
+            taper = smoothstep(0.829, 0.949, y)
+            radius = np.hypot(x / (0.176 - 0.036 * taper), z / (0.117 - 0.035 * taper))
+            shorts = smax(shorts, (radius - 1) * 0.10, 0.004)
+            opening = np.hypot(x, np.maximum(y - 0.776, 0)) - 0.033
+            shorts = smax(shorts, -opening, 0.016)
+            shorts = smax(shorts, 0.672 - y, 0.005)
+            shorts = smax(shorts, y - 0.946, 0.006)
+            return shorts
         pelvis = sd_elliptic_capsule(x, y, z, 0.0, 0.864, -0.002, 0.0, 0.946, 0.000, 0.161, 0.132, 0.099, 0.087)
         glutes = sd_ellipsoid(ax, y, z, 0.074, 0.865, -0.044, 0.079, 0.078, 0.058)
         leg_short = sd_capsule(ax, y, z, 0.106, 0.845, 0.000, 0.106, 0.672, 0.004, 0.076, 0.080)
@@ -318,34 +377,19 @@ def compute_skinning_weights(
     return bones, weights.astype(np.float32)
 
 
-def fit_female_kit(verts: np.ndarray, tags: np.ndarray) -> None:
-    # Keep the support surfaces at the back, shoulders, chest and thighs.
-    x, y, z = verts.T
-    side = np.abs(x)
-    shirt = (tags == "shirt") * smoothstep(1.28, 1.19, y)
-    waist = bell(y - 1.098, 0.112) * smoothstep(-0.075, -0.023, z)
-    x *= 1 - 0.17 * shirt * waist
-    neck = (tags == "neck") * smoothstep(1.515, 1.56, y)
-    x *= 1 - 0.15 * neck
-    z *= 1 - 0.12 * neck
-    arm = np.isin(tags, ("arm_neg", "arm_pos")) * bell(side - 0.389, 0.04)
-    y -= 0.115 * arm * (y - 1.45)
-    z *= 1 - 0.115 * arm
-
-
 def generate_mesh(female: bool = False) -> dict:
     """Assemble all crisp single-material shells into one unified skinned mesh."""
     print("Building sculpted shells (tee, collar, shorts, neck, head+face+hair, arms+hands, legs+socks+sneakers)...")
     shells: list[tuple[np.ndarray, np.ndarray, np.ndarray, str]] = [
-        build_shirt_shell(),
-        collar(),
-        shorts(build_shorts_shell()),
-        build_neck_shell(),
+        build_shirt_shell(female),
+        collar(female),
+        shorts(build_shorts_shell(female), female=female),
+        build_neck_shell(female),
         *build_head_and_face(female),
-        *build_arm_and_hand(-1.0),
-        *build_arm_and_hand(+1.0),
-        *build_leg_sock_shoe(-1.0),
-        *build_leg_sock_shoe(+1.0),
+        *build_arm_and_hand(-1.0, female=female),
+        *build_arm_and_hand(+1.0, female=female),
+        *build_leg_sock_shoe(-1.0, female=female),
+        *build_leg_sock_shoe(+1.0, female=female),
     ]
 
     all_v, all_f, all_c, all_tags = [], [], [], []
@@ -370,13 +414,7 @@ def generate_mesh(female: bool = False) -> dict:
     bones, weights = compute_skinning_weights(verts, faces, tags)
     # Drape after binding so the cloth pattern, including the sleeve
     # seam, follows the same arm landmarks as the shirt is tailored.
-    verts[tags == "shirt"] = drape(verts[tags == "shirt"])
-    if female:
-        fit_female_kit(verts, tags)
-        # Coral jersey with the same raglan panels and contrast piping.
-        kit = np.isin(tags, ("shirt", "collar"))
-        colors[kit, 2] += 0.25 * colors[kit, 0]
-        colors[kit, 1] *= 0.81
+    verts[tags == "shirt"] = drape(verts[tags == "shirt"], female=female)
     # Bake the normals at the uncompressed standing depth.
     standing = verts.copy()
     standing[:, 2] -= 0.024 * np.sum(weights * np.isin(bones, (61, 66)), axis=1)

@@ -7,11 +7,34 @@ from scipy.sparse.linalg import spsolve
 from mesh_shapes import PALETTE, MeshPart, bell, ensure_outward, smoothstep, stitch, taubin_smooth, tint
 
 
-def collar() -> MeshPart:
-    # A ribbed crew neck, lower over the sternum.
+def collar(female: bool = False) -> MeshPart:
+    # A ribbed crew neck for male, or a lower sleek scoop neckline for female.
     angle = np.linspace(0, 2 * np.pi, 56, endpoint=False)
     cross = np.linspace(0, 2 * np.pi, 12, endpoint=False)[:, None]
     back = np.maximum(-np.cos(angle), 0) ** 4
+    if female:
+        # Wider, lower scoop opening in front showing the collarbone while keeping
+        # the side collar height at |x| in 0.060..0.075 (side-arm-raise) and rear collar
+        # depth z_min >= -0.070 (trx-crunch-to-hip-press) matched to the male collar.
+        front_arc = np.maximum(np.cos(angle), 0) ** 1.6
+        radius = 0.0705 + 0.008 * front_arc + 0.0145 * np.cos(cross) - 0.0155 * back * (0.5 + 0.5 * np.cos(cross))
+        rise = PchipInterpolator(
+            [-1, -0.95, -0.82, -0.58, -0.28, 0, 0.25, 0.52, 0.78, 0.92, 1],
+            [1506, 1510, 1519, 1526, 1524, 1515, 1497, 1473, 1451, 1440, 1437],
+        )
+        height = rise(np.cos(angle)) / 1000 - 0.006 * back
+        x = radius * np.sin(angle)
+        y = height + 0.0085 * np.sin(cross) - (0.002 + 0.006 * np.sin(angle) ** 6) * np.cos(cross)
+        z = 0.003 - 0.004 * front_arc + radius * np.cos(angle) * (1.0 - 0.14 * front_arc)
+        grid = np.arange(x.size).reshape(x.shape)
+        vertices = np.column_stack([x.ravel(), y.ravel(), z.ravel()]).astype(np.float32)
+        across = np.roll(grid, -1, axis=1)
+        below = np.roll(grid, -1, axis=0)
+        next_below = np.roll(across, -1, axis=0)
+        faces = np.stack([grid, across, next_below, grid, next_below, below], -1).reshape(-1, 3)
+        colors = np.tile([0.62, 0.17, 0.24], (len(vertices), 1))
+        tint(colors, (0.94, 0.36, 0.42), np.clip((radius[:, 0] - 0.070) / 0.007, 0, 1).repeat(len(angle)))
+        return vertices, ensure_outward(vertices, faces.astype(np.int32)), colors, "collar"
     radius = 0.066 + 0.019 * np.cos(cross) - 0.012 * back * (0.5 + 0.5 * np.cos(cross))
     # Follow the neckline over the trapezius to the narrower nape.
     rise = PchipInterpolator(
@@ -33,7 +56,7 @@ def collar() -> MeshPart:
     return vertices, ensure_outward(vertices, faces.astype(np.int32)), colors, "collar"
 
 
-def jersey(shell: MeshPart) -> MeshPart:
+def jersey(shell: MeshPart, female: bool = False) -> MeshPart:
     points, faces, _, tag = shell
     x, y, _ = points.T
     seam = np.abs(x) - 0.064 - 0.68 * (1.515 - y)
@@ -46,9 +69,21 @@ def jersey(shell: MeshPart) -> MeshPart:
     y -= 0.0036 * bell(side - 0.275, 0.056) * np.clip((y - 1.455) / 0.041, 0, 1)
     waist = bell(y - 1.047, 0.108) * np.clip((y - 0.929) / 0.018, 0, 1)
     ripple = 0.0029 * np.sin(85 * y + 4 * np.sin(11 * x)) + 0.0011 * np.sin(135 * y - 21 * x)
-    folds = ripple * waist * np.clip((side - 0.022) / 0.081, 0, 1)
+    folds = (0.55 if female else 1.0) * ripple * waist * np.clip((side - 0.022) / 0.081, 0, 1)
     x += x / 0.15 * folds
     z += z / 0.11 * folds
+    if female:
+        base = np.array([0.92, 0.33, 0.38], dtype=np.float32)
+        colors = np.tile(base, (len(points), 1))
+        panel = side - 0.064 - 0.68 * (1.515 - y)
+        tint(colors, (0.80, 0.24, 0.31), np.clip(panel / 0.006, 0, 1))
+        tint(colors, (0.98, 0.56, 0.60), np.clip((0.0045 - abs(panel - 0.0025)) / 0.003, 0, 1))
+        flank = np.clip((side - 0.084) / 0.032, 0, 1) * bell(z - 0.004, 0.044)
+        tint(colors, (0.64, 0.16, 0.24), flank * np.clip((1.34 - y) / 0.067, 0, 1))
+        tint(colors, (0.58, 0.15, 0.22), np.clip((cuff - 0.308) / 0.006, 0, 1))
+        tint(colors, (0.99, 0.84, 0.82), np.clip((0.0055 - abs(cuff - 0.3145)) / 0.0025, 0, 1))
+        tint(colors, (0.64, 0.17, 0.24), np.clip((0.943 - y) / 0.012, 0, 1))
+        return points, faces, colors, tag
     colors = np.tile(PALETTE["shirt"], (len(points), 1))
     panel = side - 0.064 - 0.68 * (1.515 - y)
     tint(colors, (0.84, 0.249, 0.052), np.clip(panel / 0.006, 0, 1))
@@ -61,7 +96,7 @@ def jersey(shell: MeshPart) -> MeshPart:
     return points, faces, colors, tag
 
 
-def drape(points: np.ndarray) -> np.ndarray:
+def drape(points: np.ndarray, female: bool = False) -> np.ndarray:
     # Drop from the neck over the acromion. The old round sleeve lifted
     # the shoulder above the collar even with the arms at rest.
     x, y, z = points.T
@@ -82,29 +117,30 @@ def drape(points: np.ndarray) -> np.ndarray:
     z -= 0.058 * cuff * z
     x += 0.0016 * np.sign(x) * smoothstep(0.30, 0.342, side)
 
-    # Broaden from the waist over the ribs, keeping the side seam close at the hip.
-    spread = PchipInterpolator(
-        [0.92, 1.15, 1.21, 1.25, 1.29, 1.33, 1.372, 1.54],
-        [0, 0, 7, 8, 7, 2, 0, 0],
-    )
-    x += x / 0.146 * (spread(y) * 0.001) * smoothstep(0.212, 0.155, side)
+    if not female:
+        # Broaden from the waist over the ribs, keeping the side seam close at the hip.
+        spread = PchipInterpolator(
+            [0.92, 1.15, 1.21, 1.25, 1.29, 1.33, 1.372, 1.54],
+            [0, 0, 7, 8, 7, 2, 0, 0],
+        )
+        x += x / 0.146 * (spread(y) * 0.001) * smoothstep(0.212, 0.155, side)
 
-    # Shape the sternum and the lower edge of the pectoral under the fabric.
-    front = smoothstep(0.048, 0.092, z)
-    lower_edge = 1.315 + 0.026 * (side / 0.13) ** 2
-    z += front * (
-        0.0011 * bell(side - 0.096, 0.052) * bell(y - 1.368, 0.068)
-        - 0.0022 * bell(x, 0.016) * bell(y - 1.391, 0.073)
-        - 0.0037 * bell(y - lower_edge, 0.021) * bell(side - 0.071, 0.087)
-    )
-    groove = 0.174 - 0.195 * (y - 1.365) - 0.042 * bell(y - 1.467, 0.041)
-    z -= 0.0035 * smoothstep(0.025, 0.073, z) * bell(side - groove, 0.022) * bell(y - 1.442, 0.047)
-    z += 0.002 * smoothstep(0.025, 0.054, z) * bell(side - 0.204, 0.042) * bell(y - 1.452, 0.057)
-    z -= 0.004 * front * bell(y - 1.454 + 0.21 * side, 0.014) * bell(side - 0.048, 0.046)
-    z += front * (
-        0.0016 * bell(x, 0.072) * bell(y - 1.220, 0.061)
-        - 0.0026 * bell(side - 0.082, 0.021) * bell(y - 1.165, 0.106)
-    )
+        # Shape the sternum and the lower edge of the pectoral under the fabric.
+        front = smoothstep(0.048, 0.092, z)
+        lower_edge = 1.315 + 0.026 * (side / 0.13) ** 2
+        z += front * (
+            0.0011 * bell(side - 0.096, 0.052) * bell(y - 1.368, 0.068)
+            - 0.0022 * bell(x, 0.016) * bell(y - 1.391, 0.073)
+            - 0.0037 * bell(y - lower_edge, 0.021) * bell(side - 0.071, 0.087)
+        )
+        groove = 0.174 - 0.195 * (y - 1.365) - 0.042 * bell(y - 1.467, 0.041)
+        z -= 0.0035 * smoothstep(0.025, 0.073, z) * bell(side - groove, 0.022) * bell(y - 1.442, 0.047)
+        z += 0.002 * smoothstep(0.025, 0.054, z) * bell(side - 0.204, 0.042) * bell(y - 1.452, 0.057)
+        z -= 0.004 * front * bell(y - 1.454 + 0.21 * side, 0.014) * bell(side - 0.048, 0.046)
+        z += front * (
+            0.0016 * bell(x, 0.072) * bell(y - 1.220, 0.061)
+            - 0.0026 * bell(side - 0.082, 0.021) * bell(y - 1.165, 0.106)
+        )
 
     # Let the shirt bridge the spine and shoulder blades, with enough
     # clearance to roll from a shoulder onto the elbow on the mat.
@@ -120,7 +156,7 @@ def drape(points: np.ndarray) -> np.ndarray:
     return points
 
 
-def shorts(shell: MeshPart) -> MeshPart:
+def shorts(shell: MeshPart, female: bool = False) -> MeshPart:
     points, faces, _, tag = shell
 
     # Even out the long, thin triangles left by decimation before
@@ -141,8 +177,9 @@ def shorts(shell: MeshPart) -> MeshPart:
     hem = np.clip((0.686 - y) / 0.006, 0, 1)
     colors = np.tile(PALETTE["shorts"], (len(points), 1))
     trim = (0.065, 0.09, 0.166)
+    accent = (0.92, 0.33, 0.38) if female else (0.95, 0.36, 0.077)
     tint(colors, trim, stripe * np.clip(-line / 0.006, 0, 1))
-    tint(colors, (0.95, 0.36, 0.077), stripe * np.clip((0.006 - abs(line)) / 0.003, 0, 1))
+    tint(colors, accent, stripe * np.clip((0.006 - abs(line)) / 0.003, 0, 1))
     tint(colors, trim, hem)
     tint(colors, (0.24, 0.31, 0.465), np.clip((0.003 - abs(y - 0.681)) / 0.003, 0, 1))
     # Drape from the side seam towards the front of each thigh.

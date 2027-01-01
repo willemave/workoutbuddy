@@ -34,7 +34,7 @@ def _forearm(x: np.ndarray, side: np.ndarray, front: np.ndarray) -> np.ndarray:
             - np.maximum(-front, 0) * 0.0032 * ulna)
 
 
-def build_arm_and_hand(sign: float) -> list[MeshPart]:
+def build_arm_and_hand(sign: float, female: bool = False) -> list[MeshPart]:
     # Distance, vertical and forward offsets, then radii in mm.
     profile = np.array([
         [308, 0, 0, 35, 35], [335, 3, 2, 45, 44],
@@ -47,13 +47,26 @@ def build_arm_and_hand(sign: float) -> list[MeshPart]:
         [690, 0, 0, 32, 31], [707, 0, 0, 30, 30],
         [714, 0, 0, 29.5, 29.5], [721, 0, 0, 27, 27],
     ])
+    if female:
+        # Slimmer upper arms while keeping forearm/elbow radii intact for wall-slide,
+        # diagonal-getup, side-plank-dip, trx-runner, kettlebell-rack, and hand grips.
+        scales = np.array([
+            0.94, 0.91, 0.90, 0.90, 0.91, 0.94, 0.97,
+            0.99, 1.00, 1.00, 1.00, 1.00, 1.00,
+            1.00, 1.00, 1.00, 1.00, 1.00, 1.00,
+        ])
+        profile[:, 3:] *= scales[:, None]
+        profile[:, 1:3] *= np.where(profile[:, 0:1] < 470, 0.72, 1.0)
     lengths = np.r_[308, 320, np.arange(335, 437, 8), np.arange(443, 528, 6),
                     np.arange(531, 689, 8), 690, 699, 707, 714, 721]
     x = lengths[:, None] * 0.001
     dy, dz, ry, rz = PchipInterpolator(profile[:, 0], profile[:, 1:])(lengths).T[:, :, None] * 0.001
     angle = np.linspace(0, 2 * np.pi, 36, endpoint=False)
     side, front = np.sin(angle), np.cos(angle)
-    depth = _upper_arm(x, side, front) + _forearm(x, side, front)
+    if female:
+        depth = 0.45 * _upper_arm(x, side, front) + 0.95 * _forearm(x, side, front)
+    else:
+        depth = _upper_arm(x, side, front) + _forearm(x, side, front)
     y = 1.450 + dy + (ry + depth) * side
     z = dz + (rz + depth) * front
     rings = np.stack(np.broadcast_arrays(sign * x, y, z), axis=-1)
@@ -96,7 +109,7 @@ def _knee(y: np.ndarray, outside: np.ndarray, front: np.ndarray) -> np.ndarray:
             + np.maximum(-front, 0) * (0.007 * hamstrings - 0.0022 * crease))
 
 
-def build_leg_sock_shoe(sign: float) -> list[MeshPart]:
+def build_leg_sock_shoe(sign: float, female: bool = False) -> list[MeshPart]:
     # Height, forward offset and radii in mm. Keep the knee contact
     # landmarks at 475 and 535 and the top ring inside the shorts.
     profile = np.array([
@@ -108,13 +121,29 @@ def build_leg_sock_shoe(sign: float) -> list[MeshPart]:
         [590, 7, 62, 65.5], [630, 7, 68, 70], [665, 6, 71, 74],
         [680, 5, 69, 72], [695, 4, 66, 70], [710, 4, 62, 64],
     ])
+    if female:
+        # Slimmer ankles and calves with smooth athletic thighs; preserve knee contact
+        # landmarks at 475..535 mm and LegBand thigh sections.
+        rx_scale = np.array([
+            0.89, 0.88, 0.87, 0.87, 0.87, 0.88, 0.90, 0.92, 0.96,
+            1.00, 1.00, 1.00, 1.00, 1.00, 0.99, 1.00, 1.01, 1.01,
+            1.01, 1.01, 1.00,
+        ])
+        rz_scale = np.array([
+            0.90, 0.89, 0.88, 0.88, 0.88, 0.89, 0.91, 0.93, 0.97,
+            1.00, 1.00, 1.00, 1.00, 1.00, 0.98, 0.99, 1.00, 1.00,
+            1.00, 1.00, 1.00,
+        ])
+        profile[:, 2] *= rx_scale
+        profile[:, 3] *= rz_scale
     heights = np.r_[np.arange(108, 455, 10), 462, 469, 475, np.arange(481, 536, 6),
                     np.arange(543, 665, 9), 665, 673, 680, 688, 695, 702, 710][::-1]
     y = heights[:, None] * 0.001
     offset, rx, rz = PchipInterpolator(profile[:, 0], profile[:, 1:])(heights).T[:, :, None] * 0.001
     angle = np.linspace(0, 2 * np.pi, 36, endpoint=False)
     outside, front = np.sin(angle), np.cos(angle)
-    depth = _calf(y, outside, front) + _knee(y, outside, front)
+    relief = 0.42 if female else 1.0
+    depth = relief * (_calf(y, outside, front) + _knee(y, outside, front))
     # Continue the outer quad past the kneecap, then taper under the side seam.
     depth -= 0.004 * bell(y - 0.678, 0.031) * np.maximum(outside, 0)**2
     lateral = 0.004 * bell(y - 0.542, 0.036) * np.maximum(outside, 0)**2
@@ -126,4 +155,4 @@ def build_leg_sock_shoe(sign: float) -> list[MeshPart]:
     _, y, z = points.T
     cap = bell(y - 0.505, 0.034) * np.clip(z / 0.052, 0, 1)
     tint(colors, (0.84, 0.441, 0.324), 0.32 * cap)
-    return [(points, faces, colors, tag), *footwear(sign)]
+    return [(points, faces, colors, tag), *footwear(sign, female=female)]
