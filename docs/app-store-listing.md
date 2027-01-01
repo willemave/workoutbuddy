@@ -34,9 +34,9 @@ WorkoutBuddy is not medical advice. Check with a doctor before you start a new e
 workout planner,home workout,strength,hiit,zone 2,dumbbell,kettlebell,interval timer,fitness,gym
 
 ## URLs
-- Support URL: https://workoutbuddy.willem-ave.workers.dev/support/
-- Marketing URL: https://workoutbuddy.willem-ave.workers.dev/
-- Privacy policy URL: https://workoutbuddy.willem-ave.workers.dev/privacy/
+- Support URL: https://workoutbuddy.willemsavenue.com/support/
+- Marketing URL: https://workoutbuddy.willemsavenue.com/
+- Privacy policy URL: https://workoutbuddy.willemsavenue.com/privacy/
 
 ## App privacy
 - Data collection: "No, we do not collect data from this app."

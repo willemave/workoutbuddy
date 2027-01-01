@@ -329,8 +329,8 @@ private struct AboutSettingsView: View {
                 Text(SafetyNotice.text).font(.caption).foregroundStyle(.secondary)
             }
             Section {
-                Link("Privacy policy", destination: URL(string: "https://workoutbuddy.willem-ave.workers.dev/privacy")!)
-                Link("Support", destination: URL(string: "https://workoutbuddy.willem-ave.workers.dev/support")!)
+                Link("Privacy policy", destination: URL(string: "https://workoutbuddy.willemsavenue.com/privacy")!)
+                Link("Support", destination: URL(string: "https://workoutbuddy.willemsavenue.com/support")!)
                 NavigationLink("Licenses and acknowledgements") {
                     ScrollView {
                         Text(acknowledgements).font(.caption).padding()
