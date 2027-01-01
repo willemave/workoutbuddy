@@ -3,7 +3,7 @@
 import argparse
 import json
 from pathlib import Path
-from ios_release import ROOT, extras, validate_manifest
+from ios_release import ROOT, all_release_files, compressed_objects, validate_manifest
 from publish_ios_release import verify_public
 
 
@@ -12,7 +12,7 @@ def verify(resources: Path, public: bool = False) -> dict:
     manifest_path = resources / 'release_manifest.json'
     release = validate_manifest(manifest_path.read_bytes(), pin)
     if public:
-        for entry in [*release['model']['files'], release['database'], release['rules'], *extras(release), pin]:
+        for entry in [*all_release_files(release), *compressed_objects(release), pin]:
             verify_public({**entry, 'key': entry['url']})
     return pin
 

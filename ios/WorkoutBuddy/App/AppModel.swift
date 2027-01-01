@@ -185,6 +185,7 @@ import WorkoutCore
             let rulesByID: [String: GenerationRule]
             let modelManifest: ModelManifest
             var modelDirectory: URL?
+            var bgeModelDirectory: URL?
             #if DEBUG
             if testing {
                 manifest = try decoder.decode(CatalogManifest.self, from: Data(contentsOf: resource("catalog_manifest", "json")))
@@ -202,17 +203,18 @@ import WorkoutCore
             } else {
                 let installed = try await installRelease(root: root, allowDownload: allowDownload)
                 manifest = installed.manifest.catalog; dbURL = installed.databaseURL; rulesByID = installed.effectiveRules
-                modelManifest = installed.manifest.model; modelDirectory = installed.modelDirectory
+                modelManifest = installed.manifest.model; modelDirectory = installed.modelDirectory; bgeModelDirectory = installed.bgeModelDirectory
             }
             #else
             let installed = try await installRelease(root: root, allowDownload: allowDownload)
             manifest = installed.manifest.catalog; dbURL = installed.databaseURL; rulesByID = installed.effectiveRules
-            modelManifest = installed.manifest.model; modelDirectory = installed.modelDirectory
+            modelManifest = installed.manifest.model; modelDirectory = installed.modelDirectory; bgeModelDirectory = installed.bgeModelDirectory
             #endif
             let catalog = try CatalogRepository(url: dbURL)
             self.catalogVersion = manifest.catalogVersion
             self.generationRules = rulesByID
             self.catalog = catalog
+            self.bgeCatalog = BGEWeeklyCatalog(resources: Bundle.main.bundleURL, bgeModelDirectory: bgeModelDirectory)
             self.localModel = LocalModel(root: root, manifest: modelManifest, installedDirectory: modelDirectory)
             if !testing { await checkContent(.restore) }
             self.agent = WorkoutAgent(catalog: catalog, history: history, manifest: manifest, rules: rulesByID)
@@ -277,7 +279,8 @@ import WorkoutCore
                 cellular: allowCellularDownloads, request: request) { candidate in
                     let ids = try await catalog.allIDs()
                     try candidate.validateMotionIDs(in: ids.union(WarmupBlock.builtInExerciseIDs))
-                    try await BGEWeeklyCatalog(resources: resources, content: candidate).verify(version: version, ids: ids)
+                    try await BGEWeeklyCatalog(resources: resources, content: candidate,
+                                               bgeModelDirectory: installedBase.bgeModelDirectory).verify(version: version, ids: ids)
                 }
             guard let result, self.catalog === catalog else { return }
             guard result.digest != content?.digest else { contentStatus = String(localized: "Up to date."); return }
@@ -296,7 +299,8 @@ import WorkoutCore
             content = result
             standaloneWarmupCache.removeAll()
             releaseSHA = result.digest
-            bgeCatalog = BGEWeeklyCatalog(resources: resources, content: result)
+            bgeCatalog = BGEWeeklyCatalog(resources: resources, content: result,
+                                          bgeModelDirectory: installedBase.bgeModelDirectory)
             localModel = LocalModel(root: stateRoot, manifest: installedBase.manifest.model,
                                     installedDirectory: installedBase.modelDirectory, content: result)
             if request == .update { contentStatus = String(localized: "Updated. Your current plan stays the same.") }

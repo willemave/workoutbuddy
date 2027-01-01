@@ -8,6 +8,7 @@ import re
 import shutil
 import urllib.parse
 import urllib.request
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,6 +58,40 @@ def extras(release):
         yield from files
 
 
+BGE_RELATIVE_FILES = {
+    'Manifest.json': 'Manifest.json',
+    'model.mlmodel': 'Data/com.apple.CoreML/model.mlmodel',
+    'weight.bin': 'Data/com.apple.CoreML/weights/weight.bin',
+}
+
+
+def compress_raw_deflate(data: bytes) -> bytes:
+    compressor = zlib.compressobj(level=6, wbits=-15)
+    return compressor.compress(data) + compressor.flush()
+
+
+def all_release_files(release: dict) -> list[dict]:
+    files = [release['database'], release['rules'], *release['model']['files']]
+    if 'bgeModel' in release:
+        files.extend(release['bgeModel']['files'])
+    files.extend(extras(release))
+    return files
+
+
+def compressed_objects(release: dict) -> list[dict]:
+    out = []
+    for entry in all_release_files(release):
+        comp = entry.get('compressed')
+        if comp:
+            out.append({
+                'name': f"{entry['name']}.zlib",
+                'url': comp['url'],
+                'sha256': comp['sha256'],
+                'bytes': comp['bytes'],
+            })
+    return out
+
+
 def validate_manifest(data: bytes, pin: dict) -> dict:
     if pin['schemaVersion'] not in (1, 2) or len(data) != pin['bytes'] or hashlib.sha256(data).hexdigest() != pin['sha256']:
         raise ValueError('Release pin does not match bundled manifest')
@@ -76,10 +111,31 @@ def validate_manifest(data: bytes, pin: dict) -> dict:
                 'files': [{k: f[k] for k in ('name', 'sha256', 'bytes')} for f in sorted(model['files'], key=lambda f: f['name'])]}
     if hashlib.sha256(encoded(identity)).hexdigest() != model['digest']:
         raise ValueError('Model set digest mismatch')
-    for entry in [release['database'], release['rules'], *model['files'], *extras(release)]:
+    if 'bgeModel' in release:
+        bge = release['bgeModel']
+        bge_names = [f['name'] for f in bge['files']]
+        if (not re.fullmatch('[0-9a-f]{40}', bge['revision'])
+                or not re.fullmatch('[0-9a-f]{64}', bge['checkpoint'])
+                or set(bge_names) != set(BGE_RELATIVE_FILES) or len(bge_names) != 3):
+            raise ValueError('Incomplete BGE model')
+        bge_identity = {'revision': bge['revision'], 'checkpoint': bge['checkpoint'],
+                        'files': [{k: f[k] for k in ('name', 'sha256', 'bytes')} for f in sorted(bge['files'], key=lambda f: f['name'])]}
+        if hashlib.sha256(encoded(bge_identity)).hexdigest() != bge['digest']:
+            raise ValueError('BGE model set digest mismatch')
+    for entry in all_release_files(release):
         url = urllib.parse.urlsplit(entry['url'])
         if not safe_name(entry['name']) or not re.fullmatch('[0-9a-f]{64}', entry['sha256']) or not 0 < entry['bytes'] <= 5 * 1024**3 or url.scheme != 'https' or url.netloc != origin.netloc or url.username or url.password or url.query or url.fragment or url.path != f"/ios/artifacts/{entry['sha256']}/{entry['name']}":
             raise ValueError('Unsafe release artifact URL or metadata')
+        if 'compressed' in entry:
+            comp = entry['compressed']
+            comp_url = urllib.parse.urlsplit(comp['url'])
+            if (comp.get('encoding') != 'zlib'
+                    or not re.fullmatch('[0-9a-f]{64}', comp['sha256'])
+                    or not 0 < comp['bytes'] < entry['bytes']
+                    or comp_url.scheme != 'https' or comp_url.netloc != origin.netloc
+                    or comp_url.username or comp_url.password or comp_url.query or comp_url.fragment
+                    or comp_url.path != f"/ios/artifacts/{comp['sha256']}/{entry['name']}.zlib"):
+                raise ValueError('Unsafe compressed release artifact URL or metadata')
     return release
 
 
@@ -117,15 +173,32 @@ def prepare(output: Path, model_source: Path, model_cache: Path | None = None,
         raise ValueError('Incomplete model file set')
     objects = []
 
-    def stage(path: Path, name: str) -> dict:
+    def stage(path: Path, name: str, compress: bool = True) -> dict:
         sha = digest(path)
         key = f'ios/artifacts/{sha}/{name}'
         target = output / 'objects' / key
         target.parent.mkdir(parents=True, exist_ok=True)
         if not target.exists() or digest(target) != sha:
             shutil.copyfile(path, target)
-        entry = {'name': name, 'url': f'{base}/{key}', 'sha256': sha, 'bytes': path.stat().st_size}
+        raw_size = path.stat().st_size
+        entry = {'name': name, 'url': f'{base}/{key}', 'sha256': sha, 'bytes': raw_size}
         objects.append({'key': key, 'path': str(target.resolve()), **entry})
+        if compress and not name.endswith('.safetensors') and raw_size >= 8192:
+            comp_bytes = compress_raw_deflate(path.read_bytes())
+            if len(comp_bytes) <= int(raw_size * 0.95) and raw_size - len(comp_bytes) >= 4096:
+                comp_sha = hashlib.sha256(comp_bytes).hexdigest()
+                comp_name = f'{name}.zlib'
+                comp_key = f'ios/artifacts/{comp_sha}/{comp_name}'
+                comp_target = output / 'objects' / comp_key
+                comp_target.parent.mkdir(parents=True, exist_ok=True)
+                if not comp_target.exists() or digest(comp_target) != comp_sha:
+                    comp_target.write_bytes(comp_bytes)
+                comp_entry = {'encoding': 'zlib', 'url': f'{base}/{comp_key}',
+                              'sha256': comp_sha, 'bytes': len(comp_bytes)}
+                entry['compressed'] = comp_entry
+                objects.append({'key': comp_key, 'path': str(comp_target.resolve()),
+                                'name': comp_name, 'url': comp_entry['url'],
+                                'sha256': comp_sha, 'bytes': len(comp_bytes)})
         return entry
 
     files = []
@@ -159,6 +232,17 @@ def prepare(output: Path, model_source: Path, model_cache: Path | None = None,
                'database': stage(catalog_dir / 'exercise_catalog.sqlite', 'exercise_catalog.sqlite'),
                'rules': stage(catalog_dir / 'generation_rules.json', 'generation_rules.json'),
                'model': model}
+    bge_dir = ROOT / 'ios/WeeklyAssets/WorkoutBGE.mlpackage'
+    weekly_manifest_path = ROOT / 'ios/WeeklyAssets/WeeklyCatalog/manifest.json'
+    if bge_dir.is_dir() and weekly_manifest_path.is_file():
+        weekly_meta = json.loads(weekly_manifest_path.read_text())
+        bge_files = [stage(bge_dir / rel, leaf) for leaf, rel in sorted(BGE_RELATIVE_FILES.items())]
+        bge_identity = {'revision': weekly_meta['revision'], 'checkpoint': weekly_meta['checkpoint'],
+                        'files': [{k: f[k] for k in ('name', 'sha256', 'bytes')} for f in bge_files]}
+        release['bgeModel'] = {'revision': weekly_meta['revision'],
+                               'checkpoint': weekly_meta['checkpoint'],
+                               'digest': hashlib.sha256(encoded(bge_identity)).hexdigest(),
+                               'files': bge_files}
     if groups:
         if release != original:
             raise ValueError('Content requires the exact pinned model and origin')

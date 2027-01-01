@@ -53,7 +53,7 @@ enum WeeklyBenchmark {
         guard let anchor = ISO8601DateFormatter().date(from: "2026-11-23T12:00:00Z") else { throw WorkoutError.invalidPreferences }
         let week = WeeklyPlanner.days(containing: anchor)
         let dates = week.filter { prefs.weekdays[WeeklyPlanner.calendar().component(.weekday, from: $0)] != nil }
-        let bge = BGEWeeklyCatalog(resources: bgeResources)
+        let bge = BGEWeeklyCatalog(resources: bgeResources, bgeModelDirectory: installed.bgeModelDirectory)
         let search = BGEWeeklySearch(catalog: bge, model: qwen, catalogVersion: metadata.catalogVersion,
                                      weekSeed: WeeklyPlanner.dayKey(week[0]),
                                      rules: rulesByID, demos: .bundled,

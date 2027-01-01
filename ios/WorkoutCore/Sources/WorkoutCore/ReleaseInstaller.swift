@@ -5,6 +5,7 @@ public struct InstalledRelease: Sendable {
     public let databaseURL: URL
     public let rules: [String: GenerationRule]
     public let modelDirectory: URL
+    public let bgeModelDirectory: URL?
 
     /// Effective rule set for the running app: merges any release-pinned rules over `WorkoutCore`'s
     /// bundled demo-backed rules so Release builds unlock all bundled 3D exercises without an R2 bump.
@@ -42,16 +43,26 @@ public actor ReleaseInstaller {
         try location.setResourceValues(values)
         let catalogDirectory = root.appending(path: "Releases/\(pin.sha256)")
         let modelDirectory = root.appending(path: "Models/\(manifest.model.digest!)")
+        let bgeModelDirectory = manifest.bgeModel.map { root.appending(path: "Models/BGE-\($0.digest)") }
         var entries: [(AssetFile, URL, InstallProgress.Part)] =
             [(manifest.database, catalogDirectory.appending(path: manifest.database.name), .library),
              (manifest.rules, catalogDirectory.appending(path: manifest.rules.name), .library)]
             + manifest.model.files.map { ($0, modelDirectory.appending(path: $0.name), .onDeviceAI) }
+        if let bge = manifest.bgeModel, let bgeModelDirectory {
+            for file in bge.files {
+                guard let relative = BGEModelManifest.relativePath(for: file.name) else {
+                    throw AssetError.invalid("Unexpected BGE embedder file: \(file.name)")
+                }
+                entries.append((file, bgeModelDirectory.appending(path: relative), .onDeviceAI))
+            }
+        }
         for (folder, files) in manifest.groups {
             entries += files.map { ($0, catalogDirectory.appending(path: folder).appending(path: $0.name), .library) }
         }
         let databaseURL = catalogDirectory.appending(path: manifest.database.name)
         let rulesURL = catalogDirectory.appending(path: manifest.rules.name)
         let markerURL = modelDirectory.appending(path: "verified")
+        let bgeMarkerURL = bgeModelDirectory?.appending(path: "verified")
         let receiptURL = root.appending(path: "installed-release.json")
         func fileStamps() throws -> [FileStamp] {
             try entries.map { file, url, _ in
@@ -76,10 +87,13 @@ public actor ReleaseInstaller {
         try Task.checkCancellation()
         if let receipt = try? JSONDecoder().decode(Receipt.self, from: Data(contentsOf: receiptURL)),
            receipt.release == pin.sha256, receipt.model == manifest.model.digest,
+           receipt.bgeModel == manifest.bgeModel?.digest,
            let saved = receipt.files, (try? fileStamps()) == saved,
            (try? Data(contentsOf: markerURL)) == Data(receipt.model.utf8),
+           (manifest.bgeModel == nil || bgeMarkerURL.flatMap({ try? Data(contentsOf: $0) }) == manifest.bgeModel.map({ Data($0.digest.utf8) })),
            let rules = try? readRules() {
-            return InstalledRelease(manifest: manifest, databaseURL: databaseURL, rules: rules.byExerciseID, modelDirectory: modelDirectory)
+            return InstalledRelease(manifest: manifest, databaseURL: databaseURL, rules: rules.byExerciseID,
+                                    modelDirectory: modelDirectory, bgeModelDirectory: bgeModelDirectory)
         }
         var missing: [(AssetFile, URL, InstallProgress.Part)] = []
         for (file, destination, part) in entries {
@@ -89,11 +103,13 @@ public actor ReleaseInstaller {
                 missing.append((file, destination, part))
             }
         }
-        let remaining = missing.reduce(0) { $0 + $1.0.bytes }
+        let remaining = missing.reduce(0) { $0 + $1.0.transferBytes }
         if !missing.isEmpty {
             guard allowDownload else { throw AssetError.downloadRequired(remaining) }
-            // Remaining files plus one range response and SQLite overhead.
-            let required = remaining + 28 * 1024 * 1024
+            // Peak disk budget: uncompressed outputs + compressed staging + SQLite/CoreML compile headroom.
+            let diskNeeded = missing.reduce(Int64(0)) { $0 + $1.0.bytes + ($1.0.compressed?.bytes ?? 0) }
+            let compileHeadroom: Int64 = manifest.bgeModel != nil ? 72 * 1024 * 1024 : 0
+            let required = diskNeeded + compileHeadroom + 28 * 1024 * 1024
             if let available = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,
                available < required { throw AssetError.diskSpace }
             var finishedBytes: Int64 = 0
@@ -102,7 +118,7 @@ public actor ReleaseInstaller {
                 try await downloader.install(file, at: destination, cellular: cellular) { bytes in
                     await progress(InstallProgress(.downloading(part), downloadedBytes: before + bytes, totalBytes: remaining))
                 }
-                finishedBytes += file.bytes
+                finishedBytes += file.transferBytes
             }
         }
         await progress(InstallProgress(.checking(.library)))
@@ -117,13 +133,19 @@ public actor ReleaseInstaller {
             try await ContentAssets.validate(manifest, at: catalogDirectory, bundled: nil, catalog: catalog)
         }
         try Data(manifest.model.digest!.utf8).write(to: modelDirectory.appending(path: "verified"), options: .atomic)
+        if let bge = manifest.bgeModel, let bgeMarkerURL {
+            try Data(bge.digest.utf8).write(to: bgeMarkerURL, options: .atomic)
+        }
         try manifestData.write(to: catalogDirectory.appending(path: "manifest.json"), options: .atomic)
         // Receipt is last. No partially verified release becomes active; personal history is elsewhere.
-        let receipt = Receipt(release: pin.sha256, model: manifest.model.digest!, files: try fileStamps())
+        let receipt = Receipt(release: pin.sha256, model: manifest.model.digest!, bgeModel: manifest.bgeModel?.digest, files: try fileStamps())
         try JSONEncoder().encode(receipt).write(to: receiptURL, options: .atomic)
         prune("Releases", keeping: [receipt.release])
-        prune("Models", keeping: [receipt.model])
-        return InstalledRelease(manifest: manifest, databaseURL: databaseURL, rules: rules.byExerciseID, modelDirectory: modelDirectory)
+        var keepModels = [receipt.model]
+        if let bgeDigest = receipt.bgeModel { keepModels.append("BGE-\(bgeDigest)") }
+        prune("Models", keeping: keepModels)
+        return InstalledRelease(manifest: manifest, databaseURL: databaseURL, rules: rules.byExerciseID,
+                                modelDirectory: modelDirectory, bgeModelDirectory: bgeModelDirectory)
     }
     private struct FileStamp: Codable, Equatable {
         let inode: UInt64
@@ -132,14 +154,18 @@ public actor ReleaseInstaller {
     private struct Receipt: Codable {
         let release: String
         let model: String
+        let bgeModel: String?
         let files: [FileStamp]?
     }
     private func prune(_ folder: String, keeping: [String]) {
         // Only our SHA directories are eligible; never traverse history or arbitrary folders.
         let directory = root.appending(path: folder)
-        for url in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        where validHash(url.lastPathComponent) && !keeping.contains(url.lastPathComponent) {
-            try? FileManager.default.removeItem(at: url)
+        for url in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [] {
+            let name = url.lastPathComponent
+            let managed = validHash(name) || (name.hasPrefix("BGE-") && validHash(String(name.dropFirst(4))))
+            if managed && !keeping.contains(name) {
+                try? FileManager.default.removeItem(at: url)
+            }
         }
     }
 }
@@ -233,6 +259,13 @@ extension ReleaseInstaller {
                 throw AssetError.invalid("Content updates cannot replace base assets")
             }
         }
+        if original?["bgeModel"] != nil || candidate?["bgeModel"] != nil {
+            guard let originalBGE = original?["bgeModel"] as? NSDictionary,
+                  let candidateBGE = candidate?["bgeModel"] as? NSDictionary,
+                  originalBGE.isEqual(candidateBGE) else {
+                throw AssetError.invalid("Content updates cannot replace base assets")
+            }
+        }
         for (folder, files) in release.groups {
             for file in files {
                 let relative = folder + "/" + file.name
@@ -240,7 +273,8 @@ extension ReleaseInstaller {
                 if try await downloader.valid(file, at: url) { continue }
                 guard update else { throw AssetError.invalid("Installed workout file changed") }
                 let space = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-                if let available = space.volumeAvailableCapacityForImportantUsage, available < file.bytes {
+                if let available = space.volumeAvailableCapacityForImportantUsage,
+                   available < file.bytes + (file.compressed?.bytes ?? 0) {
                     throw AssetError.diskSpace
                 }
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -149,3 +149,35 @@ class ContentReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_manifest(data, pin_for(data))
         self.assertEqual(verify(source)['schemaVersion'], 1)
+
+    def test_compressed_asset_and_bge_manifest_validation(self):
+        from ios_release import compress_raw_deflate, validate_manifest
+        source = ROOT / 'ios/WorkoutBuddy/Resources'
+        release = json.loads((source / 'release_manifest.json').read_text())
+        origin = 'https://workoutbuddy-images.willemsavenue.com'
+        rules_raw = (ROOT / 'data/ios/generation_rules.json').read_bytes()
+        comp_bytes = compress_raw_deflate(rules_raw)
+        comp_sha = hashlib.sha256(comp_bytes).hexdigest()
+        release['rules']['compressed'] = {
+            'encoding': 'zlib',
+            'bytes': len(comp_bytes),
+            'sha256': comp_sha,
+            'url': f'{origin}/ios/artifacts/{comp_sha}/generation_rules.json.zlib',
+        }
+        def pin_for(data):
+            digest = hashlib.sha256(data).hexdigest()
+            return dict(schemaVersion=1, bytes=len(data), sha256=digest,
+                        url=f'{origin}/ios/releases/{digest}/manifest.json')
+        data = encoded(release)
+        self.assertIn('compressed', validate_manifest(data, pin_for(data))['rules'])
+        # Reject unknown encoding, oversized compressed bytes, and mismatched path
+        for bad_comp in (
+            dict(release['rules']['compressed'], encoding='gzip'),
+            dict(release['rules']['compressed'], bytes=release['rules']['bytes']),
+            dict(release['rules']['compressed'], url=f'{origin}/ios/artifacts/{comp_sha}/wrong.zlib'),
+        ):
+            bad_release = json.loads(json.dumps(release))
+            bad_release['rules']['compressed'] = bad_comp
+            bad_data = encoded(bad_release)
+            with self.assertRaises(ValueError):
+                validate_manifest(bad_data, pin_for(bad_data))

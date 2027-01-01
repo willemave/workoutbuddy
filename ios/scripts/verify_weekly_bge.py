@@ -47,8 +47,20 @@ if release is not None:
         raise SystemExit("Rebuild the weekly BGE index for this catalog release")
 for name, expected in manifest["modelFiles"].items():
     file = assets / "WorkoutBGE.mlpackage" / name
-    if hashlib.sha256(file.read_bytes()).hexdigest() != expected:
-        raise SystemExit(f"BGE compiler input checksum mismatch: {name}")
+    if file.exists():
+        if hashlib.sha256(file.read_bytes()).hexdigest() != expected:
+            raise SystemExit(f"BGE compiler input checksum mismatch: {name}")
+if release is not None and "bgeModel" in release:
+    bge = release["bgeModel"]
+    if bge["revision"] != manifest["revision"] or bge["checkpoint"] != manifest["checkpoint"]:
+        raise SystemExit("R2 BGE model and WeeklyCatalog manifest use different checkpoints")
+    bge_by_name = {entry["name"]: entry["sha256"] for entry in bge["files"]}
+    for rel_path, expected in manifest["modelFiles"].items():
+        leaf = Path(rel_path).name
+        if bge_by_name.get(leaf) != expected:
+            raise SystemExit(f"R2 BGE model checksum mismatch for {rel_path}")
+elif not (assets / "WorkoutBGE.mlpackage").exists():
+    raise SystemExit("Missing both bundled WorkoutBGE.mlpackage and release_manifest bgeModel")
 
 decision = weights / "Decision"
 manifest_data = (decision / "manifest.json").read_bytes()

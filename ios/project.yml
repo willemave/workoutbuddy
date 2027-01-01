@@ -32,7 +32,6 @@ targets:
       - path: WeeklyAssets/WeeklyCatalog
         type: folder
         buildPhase: resources
-      - path: WeeklyAssets/WorkoutBGE.mlpackage
       - path: WorkoutBuddy/Resources/CatalogLocalizations
         type: folder
         buildPhase: resources

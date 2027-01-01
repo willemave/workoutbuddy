@@ -1,3 +1,4 @@
+import Compression
 import Foundation
 import Testing
 @testable import WorkoutCore
@@ -303,6 +304,117 @@ func signedContentActivationAndRollback(request: ContentRequest) async throws {
     let failed = try SignedReleasePointer.verify(wrong, key: key)
     #expect(!FileManager.default.fileExists(atPath: root.appending(path: failed.pin.sha256).path))
     #expect(ExerciseMotion.library["burpee"] != nil)
+}
+
+private func compressZlib(_ raw: Data) throws -> Data {
+    var out = Data()
+    let filter = try OutputFilter(.compress, using: .zlib) { chunk in
+        if let chunk { out.append(chunk) }
+    }
+    try filter.write(raw)
+    try filter.finalize()
+    return out
+}
+
+@Test func compressedDownloadTransfersZlibResumesAndRejectsCorruption() async throws {
+    let root = try temporaryRoot(); defer { try? FileManager.default.removeItem(at: root) }
+    // Highly compressible payload with varied structure so raw deflate shrinks drastically
+    let raw = Data((0..<120_000).map { UInt8(($0 / 13) & 0x7f) })
+    let compressedData = try compressZlib(raw)
+    #expect(compressedData.count < raw.count / 4)
+    let rawURL = URL(string: "https://assets.example/ios/artifacts/\(hash(raw))/tokenizer.json")!
+    let compURL = URL(string: "https://assets.example/ios/artifacts/\(hash(compressedData))/tokenizer.json.zlib")!
+    let comp = CompressedAsset(encoding: "zlib", url: compURL, sha256: hash(compressedData), bytes: Int64(compressedData.count))
+    let file = AssetFile(name: "tokenizer.json", url: rawURL, sha256: hash(raw), bytes: Int64(raw.count), compressed: comp)
+    #expect(file.transferBytes == Int64(compressedData.count))
+
+    // Transport ONLY serves the compressed URL; fetching the raw URL would throw!
+    let transport = TestTransport(data: [compURL: compressedData])
+    let downloader = AssetDownloader(transport: transport)
+    let destination = root.appending(path: "tokenizer.json")
+    try await downloader.install(file, at: destination, cellular: false) { _ in }
+    #expect(await transport.urls() == [compURL])
+    #expect(try Data(contentsOf: destination) == raw)
+    #expect(try await downloader.valid(file, at: destination))
+    #expect(!FileManager.default.fileExists(atPath: destination.appendingPathExtension("partial.zlib").path))
+
+    // Corrupt compressed stream fails cleanly and leaves no activated file.
+    var tampered = compressedData
+    tampered[tampered.count / 2] ^= 0xff
+    let badComp = CompressedAsset(encoding: "zlib", url: URL(string: "https://assets.example/ios/artifacts/\(hash(tampered))/tokenizer.json.zlib")!, sha256: hash(tampered), bytes: Int64(tampered.count))
+    let badFile = AssetFile(name: "tokenizer.json", url: rawURL, sha256: hash(raw), bytes: Int64(raw.count), compressed: badComp)
+    let badDest = root.appending(path: "bad.json")
+    await #expect(throws: Error.self) {
+        try await AssetDownloader(transport: TestTransport(data: [badComp.url: tampered])).install(badFile, at: badDest, cellular: false) { _ in }
+    }
+    #expect(!FileManager.default.fileExists(atPath: badDest.path))
+
+    // Zip-bomb / oversized decompressed stream fails fast before writing full output.
+    let bigRaw = Data(repeating: 65, count: raw.count + 4096)
+    let bigCompData = try compressZlib(bigRaw)
+    let bombComp = CompressedAsset(encoding: "zlib", url: URL(string: "https://assets.example/ios/artifacts/\(hash(bigCompData))/tokenizer.json.zlib")!, sha256: hash(bigCompData), bytes: Int64(bigCompData.count))
+    let bombFile = AssetFile(name: "tokenizer.json", url: rawURL, sha256: hash(raw), bytes: Int64(raw.count), compressed: bombComp)
+    let bombDest = root.appending(path: "bomb.json")
+    await #expect(throws: AssetError.self) {
+        try await AssetDownloader(transport: TestTransport(data: [bombComp.url: bigCompData])).install(bombFile, at: bombDest, cellular: false) { _ in }
+    }
+    #expect(!FileManager.default.fileExists(atPath: bombDest.path))
+}
+
+@Test func bgeModelInstallsToModelsDirectoryAndSurvivesCatalogOnlyUpgrade() async throws {
+    let root = try temporaryRoot(); defer { try? FileManager.default.removeItem(at: root) }
+    func buildFixture(rulesSuffix: String) throws -> (ReleasePin, Data, [URL: Data]) {
+        let (pin, baseData, baseObjects) = try fixtures(rulesSuffix: rulesSuffix)
+        var release = try AssetRelease.decode(baseData, pin: pin)
+        var objects = baseObjects
+        var bgeFiles: [AssetFile] = []
+        for (name, payload) in [
+            ("Manifest.json", Data("{\"fileFormatVersion\":\"1.0.0\"}".utf8)),
+            ("model.mlmodel", Data(repeating: 11, count: 16_384)),
+            ("weight.bin", Data(repeating: 22, count: 32_768)),
+        ] {
+            let rawFile = asset(name, payload)
+            let compBytes = try compressZlib(payload)
+            let compURL = URL(string: "https://assets.example/ios/artifacts/\(hash(compBytes))/\(name).zlib")!
+            let comp = compBytes.count < payload.count ? CompressedAsset(encoding: "zlib", url: compURL, sha256: hash(compBytes), bytes: Int64(compBytes.count)) : nil
+            if let comp { objects[comp.url] = compBytes } else { objects[rawFile.url] = payload }
+            bgeFiles.append(AssetFile(name: name, url: rawFile.url, sha256: rawFile.sha256, bytes: rawFile.bytes, compressed: comp))
+        }
+        release.bgeModel = BGEModelManifest(
+            revision: String(repeating: "c", count: 40),
+            checkpoint: String(repeating: "d", count: 64),
+            digest: String(repeating: "e", count: 64),
+            files: bgeFiles
+        )
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(release), sha = hash(data)
+        let newPin = ReleasePin(schemaVersion: 1, url: URL(string: "https://assets.example/ios/releases/\(sha)/manifest.json")!, sha256: sha, bytes: Int64(data.count))
+        return (newPin, data, objects)
+    }
+
+    let (pin1, data1, obj1) = try buildFixture(rulesSuffix: "")
+    let (pin2, data2, obj2) = try buildFixture(rulesSuffix: ".v2")
+    let transport = TestTransport(data: obj1.merging(obj2) { _, new in new })
+    let installer = ReleaseInstaller(root: root, transport: transport)
+
+    let first = try await installer.install(pin: pin1, manifestData: data1, allowDownload: true) { _ in }
+    let bgeDir = try #require(first.bgeModelDirectory)
+    #expect(FileManager.default.fileExists(atPath: bgeDir.appending(path: "verified").path))
+    #expect(FileManager.default.fileExists(atPath: bgeDir.appending(path: "WorkoutBGE.mlpackage/Manifest.json").path))
+    #expect(FileManager.default.fileExists(atPath: bgeDir.appending(path: "WorkoutBGE.mlpackage/Data/com.apple.CoreML/model.mlmodel").path))
+    #expect(FileManager.default.fileExists(atPath: bgeDir.appending(path: "WorkoutBGE.mlpackage/Data/com.apple.CoreML/weights/weight.bin").path))
+
+    // Warm offline launch uses receipt with zero network calls.
+    let callsAfterFirst = await transport.count()
+    _ = try await installer.install(pin: pin1, manifestData: data1, allowDownload: false) { _ in Issue.record("Unexpected warm verification") }
+    #expect(await transport.count() == callsAfterFirst)
+
+    // Catalog-only upgrade reuses BOTH Qwen and BGE without re-downloading either model!
+    let next = try await installer.install(pin: pin2, manifestData: data2, allowDownload: true) { _ in }
+    #expect(next.bgeModelDirectory == bgeDir)
+    #expect(next.modelDirectory == first.modelDirectory)
+    let upgradeURLs = Set(await transport.urls().dropFirst(callsAfterFirst))
+    #expect(upgradeURLs == Set([next.manifest.database.url, next.manifest.rules.url]))
 }
 
 @Test func anonymousFeedbackContract() throws {

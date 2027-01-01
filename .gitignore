@@ -54,5 +54,8 @@ summary.html
 data/exercise_images/
 data/exercise_illustrations/
 
+# Core ML embedder package (hosted on R2, downloaded and compiled on device)
+ios/WeeklyAssets/WorkoutBGE.mlpackage/
+
 # Archived bulky intermediate data
 data/archive/

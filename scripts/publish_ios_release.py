@@ -10,7 +10,7 @@ import tempfile
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from ios_release import ROOT, extras, check_file, encoded, validate_manifest
+from ios_release import ROOT, all_release_files, compressed_objects, check_file, encoded, validate_manifest
 
 
 def verify_public(item: dict) -> None:
@@ -71,7 +71,7 @@ def publish(plan_path: Path, pin_path: Path, client, bucket: str, verify=verify_
     if not check_file(Path(manifest['path']), manifest):
         raise ValueError('Staged manifest changed')
     release = validate_manifest(Path(manifest['path']).read_bytes(), plan['pin'])
-    expected = [release['database'], release['rules'], *release['model']['files'], *extras(release)]
+    expected = [*all_release_files(release), *compressed_objects(release)]
     actual = plan['objects']
     if len(actual) != len(expected):
         raise ValueError('Incomplete publication plan')

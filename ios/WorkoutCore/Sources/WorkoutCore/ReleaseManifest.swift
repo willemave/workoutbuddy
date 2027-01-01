@@ -1,11 +1,25 @@
 import Foundation
 import CryptoKit
 
+public struct CompressedAsset: Codable, Sendable, Equatable {
+    public let encoding: String
+    public let url: URL
+    public let sha256: String
+    public let bytes: Int64
+    public init(encoding: String, url: URL, sha256: String, bytes: Int64) {
+        self.encoding = encoding; self.url = url; self.sha256 = sha256; self.bytes = bytes
+    }
+}
 public struct AssetFile: Codable, Sendable {
     public let name: String
     public let url: URL
     public let sha256: String
     public let bytes: Int64
+    public var compressed: CompressedAsset?
+    public var transferBytes: Int64 { compressed?.bytes ?? bytes }
+    public init(name: String, url: URL, sha256: String, bytes: Int64, compressed: CompressedAsset? = nil) {
+        self.name = name; self.url = url; self.sha256 = sha256; self.bytes = bytes; self.compressed = compressed
+    }
 }
 public struct ModelManifest: Codable, Sendable {
     public typealias File = AssetFile
@@ -13,6 +27,23 @@ public struct ModelManifest: Codable, Sendable {
     public let revision: String
     public let digest: String?
     public let files: [AssetFile]
+}
+public struct BGEModelManifest: Codable, Sendable {
+    public let revision: String
+    public let checkpoint: String
+    public let digest: String
+    public let files: [AssetFile]
+    public init(revision: String, checkpoint: String, digest: String, files: [AssetFile]) {
+        self.revision = revision; self.checkpoint = checkpoint; self.digest = digest; self.files = files
+    }
+    public static func relativePath(for fileName: String) -> String? {
+        switch fileName {
+        case "Manifest.json": "WorkoutBGE.mlpackage/Manifest.json"
+        case "model.mlmodel": "WorkoutBGE.mlpackage/Data/com.apple.CoreML/model.mlmodel"
+        case "weight.bin": "WorkoutBGE.mlpackage/Data/com.apple.CoreML/weights/weight.bin"
+        default: nil
+        }
+    }
 }
 public struct ReleasePin: Codable, Sendable {
     public let schemaVersion: Int
@@ -26,6 +57,7 @@ public struct AssetRelease: Codable, Sendable {
     public let database: AssetFile
     public let rules: AssetFile
     public let model: ModelManifest
+    public var bgeModel: BGEModelManifest?
 
     public internal(set) var weeklyCatalog, searchAdapter, scoreAdapter, motions: [AssetFile]?
     var groups: [(String, [AssetFile])] {
@@ -57,6 +89,15 @@ public struct AssetRelease: Codable, Sendable {
               names.contains(where: { $0.hasSuffix(".safetensors") }) else {
             throw AssetError.invalid("Incomplete model")
         }
+        if let bge = release.bgeModel {
+            let bgeNames = bge.files.map(\.name)
+            guard bge.revision.range(of: "^[0-9a-f]{40}$", options: .regularExpression) != nil,
+                  validHash(bge.checkpoint), validHash(bge.digest),
+                  bge.files.count == 3,
+                  Set(bgeNames) == Set(["Manifest.json", "model.mlmodel", "weight.bin"]) else {
+                throw AssetError.invalid("Incomplete BGE embedder model")
+            }
+        }
         guard release.schemaVersion == 2 || release.groups.isEmpty else { throw AssetError.invalid("Unexpected content") }
         for (folder, files) in release.groups {
             let required: Set<String>
@@ -68,7 +109,8 @@ public struct AssetRelease: Codable, Sendable {
             guard Set(files.map(\.name)) == required, files.count == required.count,
                   files.allSatisfy({ $0.bytes <= 64 << 20 }) else { throw AssetError.invalid("Invalid content group") }
         }
-        for file in [release.database, release.rules] + release.model.files + release.groups.flatMap(\.1) {
+        let allFiles = [release.database, release.rules] + release.model.files + (release.bgeModel?.files ?? []) + release.groups.flatMap(\.1)
+        for file in allFiles {
             guard file.name.range(of: "^[A-Za-z0-9][A-Za-z0-9_.-]*$", options: .regularExpression) != nil,
                   !file.name.contains(".."), validHash(file.sha256), file.bytes > 0, file.bytes <= 5 * 1024 * 1024 * 1024,
                   file.url.scheme == "https", file.url.host == pin.url.host, file.url.port == pin.url.port,
@@ -76,10 +118,20 @@ public struct AssetRelease: Codable, Sendable {
                   file.url.path == "/ios/artifacts/\(file.sha256)/\(file.name)" else {
                 throw AssetError.invalid("Unsafe release asset")
             }
+            if let compressed = file.compressed {
+                guard compressed.encoding == "zlib", validHash(compressed.sha256),
+                      compressed.bytes > 0, compressed.bytes < file.bytes,
+                      compressed.url.scheme == "https", compressed.url.host == pin.url.host, compressed.url.port == pin.url.port,
+                      compressed.url.user == nil, compressed.url.password == nil, compressed.url.query == nil, compressed.url.fragment == nil,
+                      compressed.url.path == "/ios/artifacts/\(compressed.sha256)/\(file.name).zlib" else {
+                    throw AssetError.invalid("Unsafe compressed release asset")
+                }
+            }
         }
         return release
     }
-    public var totalBytes: Int64 { ([database, rules] + model.files + groups.flatMap(\.1)).reduce(0) { $0 + $1.bytes } }
+    public var totalBytes: Int64 { ([database, rules] + model.files + (bgeModel?.files ?? []) + groups.flatMap(\.1)).reduce(0) { $0 + $1.bytes } }
+    public var transferBytes: Int64 { ([database, rules] + model.files + (bgeModel?.files ?? []) + groups.flatMap(\.1)).reduce(0) { $0 + $1.transferBytes } }
 }
 public enum AssetError: Error, LocalizedError, Sendable {
     case invalid(String)

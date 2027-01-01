@@ -1,3 +1,4 @@
+import Compression
 import Foundation
 
 public struct AssetResponse: Sendable {
@@ -39,32 +40,69 @@ public actor AssetDownloader {
     }
     public func install(_ file: AssetFile, at url: URL, cellular: Bool, checkpoint: URL? = nil,
                         progress: @Sendable (Int64) async -> Void) async throws {
-        if try valid(file, at: url) { await progress(file.bytes); return }
+        if try valid(file, at: url) { await progress(file.transferBytes); return }
         let manager = FileManager.default
         try manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let partial = checkpoint ?? url.appendingPathExtension("partial")
+        if let compressed = file.compressed {
+            guard compressed.encoding == "zlib" else {
+                throw AssetError.invalid("Unsupported asset compression encoding: \(compressed.encoding)")
+            }
+            let compressedPartial = partial.appendingPathExtension("zlib")
+            try await downloadRaw(url: compressed.url, expectedBytes: compressed.bytes,
+                                  expectedSHA256: compressed.sha256, to: compressedPartial,
+                                  cellular: cellular, progress: progress)
+            try Task.checkCancellation()
+            do {
+                try decompressZlib(from: compressedPartial, to: partial, maxBytes: file.bytes)
+                guard try valid(file, at: partial) else {
+                    throw AssetError.invalid("Download checksum failed. Retry to fetch a clean copy.")
+                }
+            } catch is CancellationError {
+                try? manager.removeItem(at: partial)
+                throw CancellationError()
+            } catch {
+                try? manager.removeItem(at: partial)
+                try? manager.removeItem(at: compressedPartial)
+                throw error
+            }
+            try? manager.removeItem(at: compressedPartial)
+        } else {
+            try await downloadRaw(url: file.url, expectedBytes: file.bytes,
+                                  expectedSHA256: file.sha256, to: partial,
+                                  cellular: cellular, progress: progress)
+        }
+        try Task.checkCancellation()
+        if manager.fileExists(atPath: url.path) { try manager.removeItem(at: url) }
+        try manager.moveItem(at: partial, to: url)
+    }
+
+    private func downloadRaw(url: URL, expectedBytes: Int64, expectedSHA256: String,
+                             to partial: URL, cellular: Bool,
+                             progress: @Sendable (Int64) async -> Void) async throws {
+        let manager = FileManager.default
         if !manager.fileExists(atPath: partial.path) { try Data().write(to: partial) }
         var offset = try size(partial)
-        if offset > file.bytes { try manager.removeItem(at: partial); try Data().write(to: partial); offset = 0 }
+        if offset > expectedBytes { try manager.removeItem(at: partial); try Data().write(to: partial); offset = 0 }
         await progress(offset)
-        while offset < file.bytes {
+        while offset < expectedBytes {
             try Task.checkCancellation()
-            let end = min(offset + 8 * 1024 * 1024 - 1, file.bytes - 1)
+            let end = min(offset + 8 * 1024 * 1024 - 1, expectedBytes - 1)
             let response: AssetResponse
             do {
-                response = try await transport.download(file.url, offset: offset, end: end, cellular: cellular)
+                response = try await transport.download(url, offset: offset, end: end, cellular: cellular)
             } catch let error as URLError where error.code == .cancelled {
                 throw CancellationError()
             }
             defer { try? manager.removeItem(at: response.temporary) }
             let count = try size(response.temporary)
-            if response.status == 200, offset == 0, count == file.bytes {
+            if response.status == 200, offset == 0, count == expectedBytes {
                 try manager.removeItem(at: partial)
                 try manager.moveItem(at: response.temporary, to: partial)
                 offset = count
             } else {
                 guard response.status == 206, count == end - offset + 1,
-                      response.contentRange == "bytes \(offset)-\(end)/\(file.bytes)" else {
+                      response.contentRange == "bytes \(offset)-\(end)/\(expectedBytes)" else {
                     throw AssetError.invalid("The asset host did not return the requested download range. Retry when connected.")
                 }
                 try Task.checkCancellation()
@@ -79,14 +117,45 @@ public actor AssetDownloader {
             }
             await progress(offset)
         }
-        guard try valid(file, at: partial) else {
-            try manager.removeItem(at: partial)
+        guard try size(partial) == expectedBytes && fileHash(partial) == expectedSHA256 else {
+            try? manager.removeItem(at: partial)
             throw AssetError.invalid("Download checksum failed. Retry to fetch a clean copy.")
         }
-        try Task.checkCancellation()
-        if manager.fileExists(atPath: url.path) { try manager.removeItem(at: url) }
-        try manager.moveItem(at: partial, to: url)
     }
+
+    private func decompressZlib(from source: URL, to destination: URL, maxBytes: Int64) throws {
+        let manager = FileManager.default
+        if manager.fileExists(atPath: destination.path) { try manager.removeItem(at: destination) }
+        try Data().write(to: destination)
+        let input = try FileHandle(forReadingFrom: source)
+        defer { try? input.close() }
+        let output = try FileHandle(forWritingTo: destination)
+        defer { try? output.close() }
+        var written: Int64 = 0
+        var writeFailure: Error?
+        let filter = try OutputFilter(.decompress, using: .zlib) { chunk in
+            guard writeFailure == nil, let chunk, !chunk.isEmpty else { return }
+            written += Int64(chunk.count)
+            if written > maxBytes {
+                writeFailure = AssetError.invalid("Decompressed asset exceeded expected size.")
+                return
+            }
+            do {
+                try output.write(contentsOf: chunk)
+            } catch {
+                writeFailure = error
+            }
+        }
+        while let data = try input.read(upToCount: 1_048_576), !data.isEmpty {
+            try Task.checkCancellation()
+            try filter.write(data)
+            if let writeFailure { throw writeFailure }
+        }
+        try filter.finalize()
+        if let writeFailure { throw writeFailure }
+        try output.synchronize()
+    }
+
     private func size(_ url: URL) throws -> Int64 {
         (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
     }

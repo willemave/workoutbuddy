@@ -60,10 +60,12 @@ actor BGEWeeklyCatalog {
     }
     private var sourceTraits: (rules: [String: GenerationRule], values: [SourceTraits?])?
     private let root: URL
+    private let bgeModelDirectory: URL?
     private var tables: CatalogTables?
     private var loaded: Loaded?
-    init(resources: URL, content: ContentAssets? = nil) {
+    init(resources: URL, content: ContentAssets? = nil, bgeModelDirectory: URL? = nil) {
         root = resources
+        self.bgeModelDirectory = bgeModelDirectory
         directory = content?.catalog ?? resources.appending(path: "WeeklyCatalog")
         search = content?.search ?? WeeklyAssets.directory
         let data = try? Data(contentsOf: directory.appending(path: "manifest.json"))
@@ -144,7 +146,7 @@ actor BGEWeeklyCatalog {
         #else
         config.computeUnits = .cpuAndNeuralEngine
         #endif
-        let model = try MLModel(contentsOf: root.appending(path: "WorkoutBGE.mlmodelc"), configuration: config)
+        let model = try await loadCoreMLModel(configuration: config)
         guard let metadata = model.modelDescription.metadata[.creatorDefinedKey] as? [String: String],
               metadata["bge_revision"] == tables.manifest.revision, metadata["checkpoint_sha256"] == tables.manifest.checkpoint else {
             throw AssetError.invalid("BGE encoder and catalog use different checkpoints")
@@ -152,6 +154,40 @@ actor BGEWeeklyCatalog {
         let result = Loaded(tables: tables, model: model, tokenizer: tokenizer)
         loaded = result
         return result
+    }
+
+    private func loadCoreMLModel(configuration: MLModelConfiguration) async throws -> MLModel {
+        let manager = FileManager.default
+        let bundled = root.appending(path: "WorkoutBGE.mlmodelc")
+        if manager.fileExists(atPath: bundled.path) {
+            return try MLModel(contentsOf: bundled, configuration: configuration)
+        }
+        guard let bgeModelDirectory else {
+            throw AssetError.invalid("BGE embedder is not installed")
+        }
+        let cached = bgeModelDirectory.appending(path: "WorkoutBGE.mlmodelc")
+        if manager.fileExists(atPath: cached.path) {
+            if let model = try? MLModel(contentsOf: cached, configuration: configuration) {
+                return model
+            }
+            // Recompile cleanly if an OS upgrade invalidated the cached .mlmodelc.
+            try? manager.removeItem(at: cached)
+        }
+        let package = bgeModelDirectory.appending(path: "WorkoutBGE.mlpackage")
+        guard manager.fileExists(atPath: package.path) else {
+            throw AssetError.invalid("Missing downloaded WorkoutBGE.mlpackage")
+        }
+        let compiledTemp = try await MLModel.compileModel(at: package)
+        defer { try? manager.removeItem(at: compiledTemp) }
+        try Task.checkCancellation()
+        // Re-check cache after suspension so concurrent callers reuse a finished compilation.
+        if manager.fileExists(atPath: cached.path),
+           let model = try? MLModel(contentsOf: cached, configuration: configuration) {
+            return model
+        }
+        if manager.fileExists(atPath: cached.path) { try? manager.removeItem(at: cached) }
+        try manager.moveItem(at: compiledTemp, to: cached)
+        return try MLModel(contentsOf: cached, configuration: configuration)
     }
 
     private func embedding(_ text: String, in db: Loaded) throws -> [Float] {

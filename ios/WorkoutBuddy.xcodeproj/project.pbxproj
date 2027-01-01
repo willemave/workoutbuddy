@@ -23,7 +23,6 @@
 		3329B8A0AE186D4A33BB62EA /* IntervalSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B854E8CBD1D394E346FA017 /* IntervalSounds.swift */; };
 		38C7E6D8CD5F4DFD1EB8CF2E /* VoiceDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE0F3FA2CFDFF1B6C7D1102 /* VoiceDictation.swift */; };
 		3B9FB41EB5E87C41D876E420 /* BGEWeeklySearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 798AAED2DD0E05DBE6E09AFC /* BGEWeeklySearch.swift */; };
-		3C1A211DD2E01C994CD26C5C /* WorkoutBGE.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = 5196CCA00AB4166C721198D7 /* WorkoutBGE.mlpackage */; };
 		3DAFCA3BBADC6D7D68B6CA6B /* Anton-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3E274A5F8737D24EEB65639C /* Anton-Regular.ttf */; };
 		40B8A11C763452B22D3900AC /* CardioEquipment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32F7487539BCB3CF8EE8693 /* CardioEquipment.swift */; };
 		40F287C33EFE0BCA683EE842 /* JetBrainsMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D36D9BB326B888C02922D13A /* JetBrainsMono-Regular.ttf */; };
@@ -105,7 +104,6 @@
 		477D7AC74FD30862B8690612 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		48FC6936135E5373903BC84B /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		4BB2566AB5B7434AB1CA3544 /* ModelSmoke */ = {isa = PBXFileReference; includeInIndex = 0; path = ModelSmoke; sourceTree = BUILT_PRODUCTS_DIR; };
-		5196CCA00AB4166C721198D7 /* WorkoutBGE.mlpackage */ = {isa = PBXFileReference; path = WorkoutBGE.mlpackage; sourceTree = "<group>"; };
 		555E6B12BC9C7061F768442F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		60D47C4227907624321E98F9 /* WorkoutBuddy.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WorkoutBuddy.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6270C0963A88B255CE27E28A /* exercise_catalog.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; path = exercise_catalog.sqlite; sourceTree = "<group>"; };
@@ -242,7 +240,6 @@
 				9ACBEE77A57D307C1AE9FC1D /* WeeklyCatalog */,
 				EC3744FE3902890CDB2913DD /* Packages */,
 				92368056447BC020AAD178BF /* Tools */,
-				C64D676C1DE693E9ADD39E46 /* WeeklyAssets */,
 				D11DA4FECF6F960F9DAEABEC /* WorkoutBuddy */,
 				914F113FE1B0E85281FACBD6 /* WorkoutBuddyUITests */,
 				37F1D47758BBB93F373455CD /* Products */,
@@ -281,14 +278,6 @@
 				B25CACAA1FC9BCE6D2CED30E /* WeeklyBenchmark.swift */,
 			);
 			path = Services;
-			sourceTree = "<group>";
-		};
-		C64D676C1DE693E9ADD39E46 /* WeeklyAssets */ = {
-			isa = PBXGroup;
-			children = (
-				5196CCA00AB4166C721198D7 /* WorkoutBGE.mlpackage */,
-			);
-			path = WeeklyAssets;
 			sourceTree = "<group>";
 		};
 		CDE2B39FE7392892C9090BE8 /* App */ = {
@@ -611,7 +600,6 @@
 				38C7E6D8CD5F4DFD1EB8CF2E /* VoiceDictation.swift in Sources */,
 				E9579CEDAA4C0FD25E805A46 /* VoiceField.swift in Sources */,
 				8FA22976DA5454FE1AB10667 /* WeeklyBenchmark.swift in Sources */,
-				3C1A211DD2E01C994CD26C5C /* WorkoutBGE.mlpackage in Sources */,
 				8377C76175EAB0AB4C29EAB8 /* WorkoutBuddyApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
