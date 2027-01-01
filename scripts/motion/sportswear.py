@@ -62,6 +62,10 @@ def jersey(shell: MeshPart, female: bool = False) -> MeshPart:
     seam = np.abs(x) - 0.064 - 0.68 * (1.515 - y)
     points, faces, _ = stitch(points, faces, seam, [-0.003, 0, 0.005, 0.008])
     points, faces, cuff = stitch(points, faces, np.abs(points[:, 0]), [0.308, 0.311, 0.318, 0.321])
+    if female:
+        x, y, _ = points.T
+        rise = 1.053 + 0.024 * (x / 0.15) ** 2 - 0.017 * bell(x, 0.065)
+        points, faces, hem = stitch(points, faces, y - rise, [-0.002, 0.002])
     x, y, z = points.T
     side = np.abs(x)
     # Taper the outer sleeve between the deltoid and cuff. A tube
@@ -80,9 +84,10 @@ def jersey(shell: MeshPart, female: bool = False) -> MeshPart:
         tint(colors, (0.98, 0.56, 0.60), np.clip((0.0045 - abs(panel - 0.0025)) / 0.003, 0, 1))
         flank = np.clip((side - 0.084) / 0.032, 0, 1) * bell(z - 0.004, 0.044)
         tint(colors, (0.64, 0.16, 0.24), flank * np.clip((1.34 - y) / 0.067, 0, 1))
-        tint(colors, (0.58, 0.15, 0.22), np.clip((cuff - 0.308) / 0.006, 0, 1))
-        tint(colors, (0.99, 0.84, 0.82), np.clip((0.0055 - abs(cuff - 0.3145)) / 0.0025, 0, 1))
-        tint(colors, (0.64, 0.17, 0.24), np.clip((0.943 - y) / 0.012, 0, 1))
+        tint(colors, (0.58, 0.15, 0.22), np.clip((side - 0.308) / 0.006, 0, 1))
+        tint(colors, (0.99, 0.84, 0.82), np.clip((0.0055 - abs(side - 0.3145)) / 0.0025, 0, 1))
+        # Continue the high-rise shorts across the moving waist seam.
+        tint(colors, PALETTE["shorts"], smoothstep(0.002, -0.002, hem))
         return points, faces, colors, tag
     colors = np.tile(PALETTE["shirt"], (len(points), 1))
     panel = side - 0.064 - 0.68 * (1.515 - y)
@@ -117,7 +122,22 @@ def drape(points: np.ndarray, female: bool = False) -> np.ndarray:
     z -= 0.058 * cuff * z
     x += 0.0016 * np.sign(x) * smoothstep(0.30, 0.342, side)
 
-    if not female:
+    if female:
+        # Fit the outer sleeve to the deltoid, tapering into the upper arm.
+        # Keep the medial cuff where it meets the ribs in a shrug.
+        sleeve = smoothstep(0.260, 0.325, side)
+        y -= 0.014 * sleeve * smoothstep(1.44, 1.51, y)
+        z -= 0.14 * sleeve * z
+        # Blend the costal arch into the obliques and the iliac crest.
+        spread = PchipInterpolator(
+            [0.927, 0.98, 1.05, 1.115, 1.18, 1.224, 1.29],
+            [0, 6, 2, -2, -9, -12, 0],
+        )
+        x += x / 0.14 * spread(np.clip(y, 0.927, 1.29)) * 0.001
+        # Shape the flanks while preserving the back and abdomen contact planes.
+        front = smoothstep(0.04, 0.089, z)
+        z -= front * 0.009 * bell(y - 1.255, 0.054) * smoothstep(1.19, 1.245, y)
+    else:
         # Broaden from the waist over the ribs, keeping the side seam close at the hip.
         spread = PchipInterpolator(
             [0.92, 1.15, 1.21, 1.25, 1.29, 1.33, 1.372, 1.54],
@@ -189,6 +209,9 @@ def shorts(shell: MeshPart, female: bool = False) -> MeshPart:
     edge = side * np.clip((0.728 - y) / 0.05, 0, 1)
     y += 0.0035 * edge * bell(z, 0.045)
     x += 0.0012 * np.sign(x) * edge
+    if female:
+        # Round the upper seat without moving the lower saddle contact.
+        x += np.sign(x) * 0.006 * smoothstep(0.08, 0.16, abs(x)) * bell(y - 0.886, 0.032)
     return points, faces, colors, tag
 
 

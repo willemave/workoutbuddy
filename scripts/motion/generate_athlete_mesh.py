@@ -123,25 +123,10 @@ def build_shirt_shell(female: bool = False) -> tuple[np.ndarray, np.ndarray, np.
     ), female=female)
 
 
-def build_shorts_shell(female: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
+def build_shorts_shell() -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
     """Deep navy athletic shorts with a continuous seat and independent legs."""
     def sdf(x, y, z):
         ax = np.abs(x)
-        if female:
-            # Preserve the exact lower seat/pelvis base for saddle, box, hip-abduction,
-            # and clamshell contacts while curving fuller through the upper hips into the slim waist.
-            pelvis = sd_elliptic_capsule(x, y, z, 0.0, 0.864, -0.002, 0.0, 0.946, 0.000, 0.163, 0.141, 0.099, 0.089)
-            glutes = sd_ellipsoid(ax, y, z, 0.074, 0.865, -0.044, 0.080, 0.078, 0.058)
-            leg_short = sd_capsule(ax, y, z, 0.106, 0.845, 0.000, 0.106, 0.672, 0.004, 0.076, 0.077)
-            shorts = smin(smin(pelvis, glutes, 0.018), leg_short, 0.014)
-            taper = smoothstep(0.829, 0.949, y)
-            radius = np.hypot(x / (0.176 - 0.036 * taper), z / (0.117 - 0.035 * taper))
-            shorts = smax(shorts, (radius - 1) * 0.10, 0.004)
-            opening = np.hypot(x, np.maximum(y - 0.776, 0)) - 0.033
-            shorts = smax(shorts, -opening, 0.016)
-            shorts = smax(shorts, 0.672 - y, 0.005)
-            shorts = smax(shorts, y - 0.946, 0.006)
-            return shorts
         pelvis = sd_elliptic_capsule(x, y, z, 0.0, 0.864, -0.002, 0.0, 0.946, 0.000, 0.161, 0.132, 0.099, 0.087)
         glutes = sd_ellipsoid(ax, y, z, 0.074, 0.865, -0.044, 0.079, 0.078, 0.058)
         leg_short = sd_capsule(ax, y, z, 0.106, 0.845, 0.000, 0.106, 0.672, 0.004, 0.076, 0.080)
@@ -383,7 +368,7 @@ def generate_mesh(female: bool = False) -> dict:
     shells: list[tuple[np.ndarray, np.ndarray, np.ndarray, str]] = [
         build_shirt_shell(female),
         collar(female),
-        shorts(build_shorts_shell(female), female=female),
+        shorts(build_shorts_shell(), female=female),
         build_neck_shell(female),
         *build_head_and_face(female),
         *build_arm_and_hand(-1.0, female=female),

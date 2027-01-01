@@ -19,8 +19,8 @@ section = PchipInterpolator(PROFILE[:, 0], PROFILE[:, 1:])
 # Narrower tapered jaw and softer chin while keeping upper temple width (y=-10..+39)
 # and rear occiput (-94 mm) within hand-beside-temple and supine mat clearances.
 FEMALE_PROFILE = np.array([
-    (-106,  5, 52,  39), (-102, 16, 68,  14), (-95, 28, 74,  -2),
-    ( -85, 38, 76, -19), ( -74, 47, 74, -36), (-59, 55, 78, -53),
+    (-106,  5, 52,  39), (-102, 16, 64,  14), (-95, 27, 70,  -2),
+    ( -85, 36, 72, -19), ( -74, 44, 72, -36), (-59, 53, 76, -53),
     ( -40, 62, 79, -68), ( -24, 68, 79, -77), (-10, 71, 77, -84),
     (   5, 72, 76, -90), (  22, 73, 79, -94), ( 39, 74, 80, -93),
     (  59, 71, 75, -88), (  76, 63, 66, -78), ( 89, 48, 51, -62),
@@ -189,7 +189,7 @@ def _eye(side: float, female: bool) -> tuple[MeshPart, MeshPart, MeshPart]:
     arch = 14.5 + 3.57 * np.sin(2.76 * u ** 1.4) - 2.8 * u ** 5
     radius = 0.32 + 2.57 * (1 - u ** 3) * (0.28 + np.sin(3.02 * u ** 0.63) * 0.92)
     if female:
-        arch += 2.6 + 3.2 * bell(u - 0.66, 0.24)
+        arch += 4.6 - 3.4 * u + 1.7 * bell(u - 0.66, 0.24)
         radius *= 0.62
     y = arch + radius * np.sin(angle)
     z = front_fn(x, y) + radius * 0.68 * np.cos(angle)
@@ -220,8 +220,8 @@ def _ear(side: float, female: bool = False) -> MeshPart:
     return rings
 
 
-def _hair(female: bool) -> MeshPart:
-    a = np.linspace(-np.pi, np.pi, 148 if female else 184, endpoint=False)
+def _hair_male() -> MeshPart:
+    a = np.linspace(-np.pi, np.pi, 184, endpoint=False)
     a -= 0.28 * np.sin(a)
     u = np.abs(a)
     hairline = PchipInterpolator(
@@ -248,11 +248,6 @@ def _hair(female: bool) -> MeshPart:
     z = 0.5 * (front + back) + ((front - back) / 2 + 1.7 * sides) * np.cos(a)
     z += 26 * np.cos(a) * np.sin(a) ** 2 * np.maximum(np.cos(a), 0) * (1 - t)
     z += 10.8 * crest * volume * (1 - t) ** 2
-    if female:
-        # Pull the sides toward the crown and leave the nape clear of the neck.
-        x += 8 * t ** 3
-        y -= 13 * crest * np.sin(np.pi * t) ** 1.5 + 10 * t ** 2
-        z -= 11 * t ** 3 * crest
     x = np.vstack([0.85 * x[:1], x])
     y = np.vstack([hairline, y])
     z = np.vstack([0.85 * z[:1], z])
@@ -261,8 +256,7 @@ def _hair(female: bool) -> MeshPart:
     strand = (0.14 + 0.34 * crest + (0.29 + 0.71 * crest) * sheen - 0.68 * part) * volume
     tint(hair[2][1 + len(a):-1], (0.34, 0.235, 0.174), strand.ravel())
     fade = 0.68 * (1 - crest) * bell(t, 0.32)
-    if not female:
-        tint(hair[2][1 + len(a):-1], (0.66, 0.437, 0.305), fade.ravel())
+    tint(hair[2][1 + len(a):-1], (0.66, 0.437, 0.305), fade.ravel())
     return hair
 
 
@@ -275,10 +269,14 @@ def _hair_female() -> list[MeshPart]:
     # zero blocky male sideburns or side-part comb-over crest.
     hairline = PchipInterpolator(
         [0, 0.32, 0.65, 1.00, 1.24, 1.48, 1.76, 2.15, 2.55, np.pi],
-        [52, 55, 50, 35, 18, 10, -4, -36, -64, -74],
+        [56, 60, 54, 42, 16, -12, 0, -42, -70, -81],
     )(u)
     hairline += 2.2 * np.sin(a + 0.35) * bell(a, 0.85)
-    t = np.linspace(0, 1, 34)[:, None]
+    # Align two rings to each woven edge so the headband stays crisp around the ears.
+    center = np.maximum(hairline + 9, 22 + 51 * np.cos(a))
+    edges = 1 - ((105 - center - np.array([-7, -5, 5, 7])[:, None]) / (105 - hairline)) ** (1 / 1.45)
+    t = np.vstack([np.linspace(0, edges[0], 5, endpoint=False), edges,
+                   np.linspace(edges[-1], 1, 26)[1:]])
     height = 105 - (105 - hairline) * (1 - t) ** 1.45
     width, front, back = np.moveaxis(female_section(height), -1, 0)
     # Smooth swept-back strands with a soft slightly off-center part flowing toward the crown.
@@ -293,7 +291,7 @@ def _hair_female() -> list[MeshPart]:
     rear_support = np.clip(-np.cos(a), 0, 1) * bell(height - 20, 36)
     sides += 3.6 * rear_support * volume
     x = (width + sides) * np.sin(a)
-    y = height + (11.5 + 0.45 * relief) * t + 7.5 * np.sin(np.pi * t) ** 1.3
+    y = height + (5.5 + 0.45 * relief) * t + 3.5 * np.sin(np.pi * t) ** 1.3
     z = 0.5 * (front + back) + ((front - back) / 2 + 1.15 * sides) * np.cos(a)
     z += 11.0 * np.cos(a) * np.sin(a) ** 2 * np.maximum(np.cos(a), 0) * (1 - t)
     x = np.vstack([0.86 * x[:1], x])
@@ -303,34 +301,24 @@ def _hair_female() -> list[MeshPart]:
     sheen = 0.25 * np.cos(30 * a + 2.0 * t) + 0.30 * strand_wave
     tint(cap[2][1 + len(a):-1], (0.34, 0.22, 0.16), ((0.20 + 0.40 * sheen - 0.55 * part) * volume).ravel())
 
-    # Prominent high athletic bun perched on the upper-back crown: visible from front,
-    # 3/4, side, and back while clearing the overhead-throw medicine ball and supine mat.
+    # Follow the hairline over the ears with a narrow woven band.
+    band = np.clip((7 - abs(height - center)) / 2, 0, 1)
+    tint(cap[2][1 + len(a):-1], (0.94, 0.38, 0.42), band.ravel())
+
+    # Keep the knot behind the crown to clear the ball during overhead throws.
     ba = np.linspace(-np.pi, np.pi, 44, endpoint=False)
     bt = np.linspace(-1.48, 1.48, 22)[:, None]
     twist = 10 * ba + 3.5 * bt
     br = np.cos(bt) * (1 + 0.055 * np.cos(twist))
     bun = _part(
         46 * br * np.sin(ba),
-        84 + 31 * np.sin(bt),
-        -69 + 31 * br * np.cos(ba),
+        93 + 23 * np.sin(bt),
+        -72 + 27 * br * np.cos(ba),
         "hair",
     )
     tint(bun[2][1:-1], (0.38, 0.23, 0.16), (0.24 + 0.22 * np.cos(twist)).ravel())
 
-    # Clean coral-rose hair tie ring wrapping the visible base of the high bun.
-    ta = np.linspace(0, 2 * np.pi, 36, endpoint=False)
-    tc = np.linspace(0, 2 * np.pi, 10, endpoint=False)[:, None]
-    tr = 38.0 + 4.2 * np.cos(tc)
-    ty_local = 4.2 * np.sin(tc)
-    tilt = np.deg2rad(42.0)
-    rx = tr * np.sin(ta)
-    rz_local = tr * np.cos(ta)
-    tx = rx
-    ty = 72.0 + ty_local * np.cos(tilt) + rz_local * np.sin(tilt)
-    tz = -61.0 - ty_local * np.sin(tilt) + rz_local * np.cos(tilt)
-    tie = _part(tx, ty, tz, "shirt")
-    tie[2][:] = (0.92, 0.33, 0.38)
-    return [cap, bun, tie]
+    return [cap, bun]
 
 
 def build_head_and_face(female: bool) -> list[MeshPart]:
@@ -340,7 +328,7 @@ def build_head_and_face(female: bool) -> list[MeshPart]:
     if female:
         parts.extend(_hair_female())
     else:
-        parts.append(_hair(False))
+        parts.append(_hair_male())
     return parts
 
 
@@ -353,8 +341,8 @@ def build_neck_shell(female: bool = False) -> MeshPart:
         y = np.linspace(1402, 1618, 20)[:, None]
         profile = PchipInterpolator(
             [1402, 1445, 1480, 1515, 1548, 1585, 1618],
-            [[59, 54, -55], [58, 52, -56], [53, 47, -56], [48, 41, -55],
-             [45, 36, -54], [43, 39, -50], [38, 33, -42]],
+            [[59, 54, -55], [58, 52, -56], [55, 48, -56], [46, 40, -55],
+             [41, 35, -54], [40, 37, -50], [38, 33, -42]],
         )
         width, front, back = np.moveaxis(profile(y), -1, 0)
         rise = (y - 1485) / 130

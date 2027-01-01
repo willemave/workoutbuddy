@@ -121,29 +121,14 @@ def build_leg_sock_shoe(sign: float, female: bool = False) -> list[MeshPart]:
         [590, 7, 62, 65.5], [630, 7, 68, 70], [665, 6, 71, 74],
         [680, 5, 69, 72], [695, 4, 66, 70], [710, 4, 62, 64],
     ])
-    if female:
-        # Slimmer ankles and calves with smooth athletic thighs; preserve knee contact
-        # landmarks at 475..535 mm and LegBand thigh sections.
-        rx_scale = np.array([
-            0.89, 0.88, 0.87, 0.87, 0.87, 0.88, 0.90, 0.92, 0.96,
-            1.00, 1.00, 1.00, 1.00, 1.00, 0.99, 1.00, 1.01, 1.01,
-            1.01, 1.01, 1.00,
-        ])
-        rz_scale = np.array([
-            0.90, 0.89, 0.88, 0.88, 0.88, 0.89, 0.91, 0.93, 0.97,
-            1.00, 1.00, 1.00, 1.00, 1.00, 0.98, 0.99, 1.00, 1.00,
-            1.00, 1.00, 1.00,
-        ])
-        profile[:, 2] *= rx_scale
-        profile[:, 3] *= rz_scale
     heights = np.r_[np.arange(108, 455, 10), 462, 469, 475, np.arange(481, 536, 6),
                     np.arange(543, 665, 9), 665, 673, 680, 688, 695, 702, 710][::-1]
     y = heights[:, None] * 0.001
     offset, rx, rz = PchipInterpolator(profile[:, 0], profile[:, 1:])(heights).T[:, :, None] * 0.001
     angle = np.linspace(0, 2 * np.pi, 36, endpoint=False)
     outside, front = np.sin(angle), np.cos(angle)
-    relief = 0.42 if female else 1.0
-    depth = relief * (_calf(y, outside, front) + _knee(y, outside, front))
+    # All three band positions use the same measured sections on both athletes.
+    depth = _calf(y, outside, front) + _knee(y, outside, front)
     # Continue the outer quad past the kneecap, then taper under the side seam.
     depth -= 0.004 * bell(y - 0.678, 0.031) * np.maximum(outside, 0)**2
     lateral = 0.004 * bell(y - 0.542, 0.036) * np.maximum(outside, 0)**2
