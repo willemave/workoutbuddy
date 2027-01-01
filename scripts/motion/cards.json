@@ -1,0 +1,26 @@
+{
+  "bent-over-row": {
+    "movement": "row",
+    "sha256": "81629323da6a5fc2cb7ef3939d7d4ceef8bca17770cdb407e3c66a2d4b7f2493"
+  },
+  "bodyweight-squat": {
+    "movement": "squat",
+    "sha256": "34a2ff53321aa7e2fa1eea6daa16ea04eb8f9ba4f2685a6229e9e707c1387f1e"
+  },
+  "push-up": {
+    "movement": "pushUp",
+    "sha256": "c04414270a6462d2ae218c018141eadd0e6937331656ffa055ca8ed740ca811a"
+  },
+  "reverse-lunge": {
+    "movement": "lunge",
+    "sha256": "65409d0c14ab65af8e96731b8a14932b92c3190a2e88f82e5664187ee2f38926"
+  },
+  "squat": {
+    "movement": "squatReach",
+    "sha256": "3f3b7048234929e8e0b4c34f07b4592e66e0bc4d0068edc90377523eea4fad45"
+  },
+  "wood-chop": {
+    "movement": "chop",
+    "sha256": "151ad57c86e67f3e41303dbb459999284e4b60803ccabe007f052ad46265b19b"
+  }
+}

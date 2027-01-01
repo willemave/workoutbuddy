@@ -1,0 +1,1822 @@
+{
+  "version": "composer-unified-rules-v1",
+  "moveCount": 74,
+  "demoMoveCount": 68,
+  "zone2IDs": [
+    "air-bike-ride",
+    "cycling",
+    "rowing",
+    "walking",
+    "jog",
+    "high-knee-march",
+    "step-touch",
+    "march-in-place"
+  ],
+  "strengthWorkSeconds": 40,
+  "strengthSwitchSeconds": 60,
+  "moves": [
+    {
+      "exerciseID": "air-bike-ride",
+      "kinds": [
+        "zone2"
+      ],
+      "pattern": "conditioning",
+      "family": "air-bike",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Air Bike"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "cardio",
+        "full-body"
+      ],
+      "hasDemo": false,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "alternating-dumbbell-row",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "row",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "loaded-elbow-flexion",
+        "loaded-hinge"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "arnold-press",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "overhead-press",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "bent-over-row",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "row",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "loaded-elbow-flexion"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "biceps-curl",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "biceps-curl",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "loaded-elbow-flexion"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "bicycle-crunch",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "bicycle",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work"
+      ],
+      "focus": [
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": true
+    },
+    {
+      "exerciseID": "bird-dog",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "bird-dog",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "kneeling",
+        "shoulder-elevation",
+        "wrist-loading"
+      ],
+      "focus": [
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "bodyweight-squat",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "burpee",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "burpee",
+      "skillLevel": "intermediate",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "impact",
+        "knee-flexion",
+        "wrist-loading"
+      ],
+      "focus": [
+        "full-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "legs",
+        "peak",
+        "support"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "close-grip-dumbbell-row",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "row",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "loaded-elbow-flexion",
+        "loaded-hinge"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "close-grip-push-up",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "push-up",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "wrist-loading"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "close-stance-single-dumbbell-squat",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "legs"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "cross-punch",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "cross-punch",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "upper-body",
+        "core",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "arms",
+        "rotation"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "curtsy-lunge",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "lunge",
+      "family": "curtsy-lunge",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "cycling",
+      "kinds": [
+        "hiit",
+        "zone2"
+      ],
+      "pattern": "conditioning",
+      "family": "cycling",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bike"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "cardio",
+        "lower-body"
+      ],
+      "hasDemo": false,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "double-punch",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "shadowboxing-punch",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body",
+        "core",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "arms"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "dumbbell-chest-press",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "chest-press",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "floor-work"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "dumbbell-shoulder-press",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "shoulder-press",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "dumbbell-squat",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "fast-feet",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "fast-feet",
+      "skillLevel": "intermediate",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "impact"
+      ],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "rhythm"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "floor-press",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "floor-press",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Kettlebell"
+      ],
+      "exclusionTags": [
+        "floor-work"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "frog-squat",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "front-kick",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "kick",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "kicks"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "glute-bridge",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "hinge",
+      "family": "glute-bridge",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work"
+      ],
+      "focus": [
+        "lower-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "goblet-squat",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Kettlebell"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "hammer-curl",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "biceps-curl",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "loaded-elbow-flexion"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "hand-release-push-up",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "push-up",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "wrist-loading"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "hand-walkout",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "plank",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "shoulder-elevation",
+        "wrist-loading"
+      ],
+      "focus": [
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "high-knee",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "locomotion",
+      "family": "high-knees",
+      "skillLevel": "intermediate",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "impact"
+      ],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "peak",
+        "rhythm"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "high-knee-march",
+      "kinds": [
+        "hiit",
+        "zone2"
+      ],
+      "pattern": "locomotion",
+      "family": "march",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "rhythm"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "jog",
+      "kinds": [
+        "hiit",
+        "zone2"
+      ],
+      "pattern": "locomotion",
+      "family": "jog",
+      "skillLevel": "basic",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "impact"
+      ],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": false,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "jump-squat",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "intermediate",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "impact",
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral braking",
+        "legs",
+        "peak"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "jumping-jack",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "jumping-jack",
+      "skillLevel": "basic",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "impact",
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "cardio",
+        "full-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "peak"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "kettlebell-deadlift",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "hinge",
+      "family": "deadlift",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Kettlebell"
+      ],
+      "exclusionTags": [
+        "loaded-hinge"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "kettlebell-overhead-press",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "overhead-press",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Kettlebell"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "kettlebell-row",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "row",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Kettlebell"
+      ],
+      "exclusionTags": [
+        "loaded-elbow-flexion",
+        "loaded-hinge"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "kettlebell-squat",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Kettlebell"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "knee-drive",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "knee-drive",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "kicks",
+        "rhythm"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "lateral-lunge",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "lunge",
+      "family": "lunge",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "legs"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "lateral-shuffle",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "locomotion",
+      "family": "lateral-shuffle",
+      "skillLevel": "intermediate",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "impact"
+      ],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "march-in-place",
+      "kinds": [
+        "hiit",
+        "zone2"
+      ],
+      "pattern": "locomotion",
+      "family": "march",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": false,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "mountain-climber",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "mountain-climber",
+      "skillLevel": "intermediate",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "impact",
+        "wrist-loading"
+      ],
+      "focus": [
+        "core",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "peak",
+        "support"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "overhead-punch",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "overhead-punch",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "arms"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "pike-push-up",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "push-up",
+      "skillLevel": "advanced",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "shoulder-elevation",
+        "wrist-loading"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "pivot-punch",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "shadowboxing",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body",
+        "core",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "arms",
+        "rotation"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "plank",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "plank",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work"
+      ],
+      "focus": [
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": true
+    },
+    {
+      "exerciseID": "plank-up-down",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "up-down-plank",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "wrist-loading"
+      ],
+      "focus": [
+        "core",
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "punch",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "punch",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "upper-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "arms"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "push-up",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "push-up",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "wrist-loading"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "support"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "rear-delt-row",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "row",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "loaded-elbow-flexion",
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "renegade-row",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "row",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "loaded-elbow-flexion",
+        "wrist-loading"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "reverse-lunge",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "lunge",
+      "family": "lunge",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral braking",
+        "legs"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "reverse-lunge-to-knee-raise",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "lunge",
+      "family": "lunge-knee-drive",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "reverse-snow-angel",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "pull",
+      "family": "reverse-snow-angel",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "rowing",
+      "kinds": [
+        "hiit",
+        "zone2"
+      ],
+      "pattern": "conditioning",
+      "family": "erg-rowing",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Rower"
+      ],
+      "exclusionTags": [
+        "loaded-elbow-flexion"
+      ],
+      "focus": [
+        "full-body",
+        "cardio"
+      ],
+      "hasDemo": false,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "shoulder-tap",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "shoulder-tap",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "wrist-loading"
+      ],
+      "focus": [
+        "core",
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "side-arm-raise",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "lateral-raise",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "upper-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "side-kick",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "side-kick",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "kicks"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "side-lunge",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "lunge",
+      "family": "side-lunge",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "side-plank-dip",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "side-plank-hip-dip",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "wrist-loading"
+      ],
+      "focus": [
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "side-step",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "locomotion",
+      "family": "side-step",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion",
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral",
+        "lateral braking"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "single-leg-deadlift",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "hinge",
+      "family": "deadlift",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "single-leg-hinge",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "hinge",
+      "family": "deadlift",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "skater",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "locomotion",
+      "family": "skater",
+      "skillLevel": "intermediate",
+      "impact": "high",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "impact"
+      ],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral",
+        "lateral braking",
+        "peak"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "skater-step",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "locomotion",
+      "family": "skater",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "lower-body",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral",
+        "lateral braking"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "squat",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral braking",
+        "legs"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "squat-to-overhead-reach",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "squat",
+      "family": "squat",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "knee-flexion",
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "legs"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "staggered-push-up",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "push-up",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "wrist-loading"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "standing-elbow-to-knee",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "standing-crunch",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "core",
+        "cardio"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "rhythm"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "step-jack",
+      "kinds": [
+        "hiit"
+      ],
+      "pattern": "conditioning",
+      "family": "jack",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "cardio",
+        "full-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "step-touch",
+      "kinds": [
+        "hiit",
+        "zone2"
+      ],
+      "pattern": "locomotion",
+      "family": "step-touch",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "cardio",
+        "lower-body"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "lateral"
+      ],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "triceps-push-up",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "push",
+      "family": "push-up",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [
+        "floor-work",
+        "wrist-loading"
+      ],
+      "focus": [
+        "upper-body",
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "walking",
+      "kinds": [
+        "zone2"
+      ],
+      "pattern": "locomotion",
+      "family": "walking",
+      "skillLevel": "basic",
+      "impact": "low",
+      "requiredEquipment": [
+        "Bodyweight"
+      ],
+      "exclusionTags": [],
+      "focus": [
+        "cardio",
+        "lower-body"
+      ],
+      "hasDemo": false,
+      "hiitDemands": [],
+      "hiitFloorFinishOnly": false
+    },
+    {
+      "exerciseID": "wood-chop",
+      "kinds": [
+        "strength",
+        "hiit"
+      ],
+      "pattern": "core",
+      "family": "wood-chop",
+      "skillLevel": "intermediate",
+      "impact": "low",
+      "requiredEquipment": [
+        "Dumbbell"
+      ],
+      "exclusionTags": [
+        "shoulder-elevation"
+      ],
+      "focus": [
+        "core"
+      ],
+      "hasDemo": true,
+      "hiitDemands": [
+        "rotation"
+      ],
+      "hiitFloorFinishOnly": false
+    }
+  ]
+}

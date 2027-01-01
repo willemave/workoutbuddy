@@ -1,0 +1,5 @@
+[
+  {"kind":"strength","id":"coach-bell-balance-press","title":"Bell balance and press","moves":["kettlebell-row","push-up","reverse-lunge","bird-dog"],"tags":["balance"],"added_at":"2026-12-16"},
+  {"kind":"strength","id":"coach-floor-bridge","title":"Floor strength","moves":["push-up","glute-bridge","reverse-snow-angel","bicycle-crunch"]},
+  {"kind":"hiit","id":"coach-spring","title":"Spring intervals","moves":["burpee","punch","high-knee-march","step-touch","knee-drive","plank"]}
+]

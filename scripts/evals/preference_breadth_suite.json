@@ -1,0 +1,229 @@
+{
+  "version": "preference-breadth-eval-v1",
+  "anchorISO8601": "2026-11-23T12:00:00Z",
+  "equipment": [
+    "Bodyweight",
+    "Mat",
+    "Dumbbell",
+    "Kettlebell",
+    "Bench",
+    "TRX",
+    "Medicine Ball",
+    "Bike",
+    "Rower",
+    "Air Bike"
+  ],
+  "lowImpactOnly": false,
+  "includeWarmup": true,
+  "schedule": [
+    { "weekday": 2, "day": "Mon", "kind": "strength", "minutes": 30 },
+    { "weekday": 4, "day": "Wed", "kind": "hiit", "minutes": 20 },
+    { "weekday": 6, "day": "Fri", "kind": "strength", "minutes": 30 },
+    { "weekday": 1, "day": "Sun", "kind": "zone2", "minutes": 30 }
+  ],
+  "prompts": [
+    {
+      "id": "baseline-balanced",
+      "category": "baseline",
+      "context": "Balanced",
+      "weekNote": "",
+      "checks": { "mustSucceed": true }
+    },
+    {
+      "id": "focus-upper",
+      "category": "focus",
+      "context": "Balanced",
+      "weekNote": "Focus on upper body strength this week",
+      "checks": { "strengthFocusTag": "upper-body", "minFocusRatio": 0.6 }
+    },
+    {
+      "id": "focus-lower",
+      "category": "focus",
+      "context": "Balanced",
+      "weekNote": "Focus on legs and lower body strength",
+      "checks": { "strengthFocusTag": "lower-body", "minFocusRatio": 0.6 }
+    },
+    {
+      "id": "focus-push",
+      "category": "focus",
+      "context": "Balanced",
+      "weekNote": "I want more pushing strength — chest, shoulders, and push-ups",
+      "checks": { "strengthPattern": "push", "minPatternCountPerDay": 2 }
+    },
+    {
+      "id": "focus-pull",
+      "category": "focus",
+      "context": "Balanced",
+      "weekNote": "Prioritize pulling — lots of rows, back, and biceps",
+      "checks": { "strengthPattern": "pull", "minPatternCountPerDay": 2 }
+    },
+    {
+      "id": "focus-core",
+      "category": "focus",
+      "context": "Balanced",
+      "weekNote": "Hammer my core and abs this week",
+      "checks": { "strengthPattern": "core", "minPatternCountPerDay": 2 }
+    },
+    {
+      "id": "focus-glutes-hinge",
+      "category": "nuanced-focus",
+      "context": "Balanced",
+      "weekNote": "Focus on glutes, hamstrings, and hip hinges",
+      "checks": { "strengthPattern": "hinge", "minPatternCountPerDay": 1, "differFrom": "focus-lower" }
+    },
+    {
+      "id": "focus-arms-shoulders",
+      "category": "nuanced-focus",
+      "context": "Balanced",
+      "weekNote": "Hit arms and shoulders hard — curls, presses, lateral raises",
+      "checks": { "strengthFocusTag": "upper-body", "minFocusRatio": 0.6, "differFrom": "focus-upper" }
+    },
+    {
+      "id": "gear-bodyweight-hotel",
+      "category": "gear",
+      "context": "Balanced",
+      "weekNote": "Stuck in a hotel room with zero weights, bodyweight only",
+      "checks": { "allowedEquipment": ["Bodyweight", "Mat"] }
+    },
+    {
+      "id": "gear-dumbbell-only",
+      "category": "gear",
+      "context": "Balanced",
+      "weekNote": "Dumbbells only this week, skip kettlebells and machines",
+      "checks": { "allowedEquipment": ["Bodyweight", "Mat", "Dumbbell"], "requireStrengthEquipment": "Dumbbell" }
+    },
+    {
+      "id": "gear-kettlebell-only",
+      "category": "gear",
+      "context": "Balanced",
+      "weekNote": "Kettlebell-only strength week, no dumbbells",
+      "checks": { "allowedEquipment": ["Bodyweight", "Mat", "Kettlebell"], "requireStrengthEquipment": "Kettlebell" }
+    },
+    {
+      "id": "gear-bench-dumbbell",
+      "category": "expanded-gear",
+      "context": "Balanced",
+      "weekNote": "Use my bench and dumbbells for upper body presses and rows",
+      "checks": { "requireAnyEquipment": "Bench", "strengthFocusTag": "upper-body", "minFocusRatio": 0.6 }
+    },
+    {
+      "id": "gear-trx",
+      "category": "expanded-gear",
+      "context": "Balanced",
+      "weekNote": "Mix in TRX suspension moves this week",
+      "checks": { "requireAnyEquipment": "TRX" }
+    },
+    {
+      "id": "gear-medball",
+      "category": "expanded-gear",
+      "context": "Balanced",
+      "weekNote": "Include medicine ball exercises in my workouts",
+      "checks": { "requireAnyEquipment": "Medicine Ball" }
+    },
+    {
+      "id": "hiit-boxing",
+      "category": "hiit-style",
+      "context": "Balanced",
+      "weekNote": "Boxing and shadowboxing style HIIT intervals",
+      "checks": { "hiitAnyIDs": ["punch", "cross-punch", "double-punch", "overhead-punch", "pivot-punch"], "minHiitMatches": 2 }
+    },
+    {
+      "id": "hiit-kicks",
+      "category": "hiit-style",
+      "context": "Balanced",
+      "weekNote": "Kickboxing HIIT with front kicks, side kicks, and knee drives",
+      "checks": { "hiitAnyIDs": ["front-kick", "side-kick", "knee-drive"], "minHiitMatches": 2 }
+    },
+    {
+      "id": "hiit-athletic",
+      "category": "hiit-style",
+      "context": "Balanced",
+      "weekNote": "High-energy athletic plyometric HIIT with jumps and burpees",
+      "checks": { "hiitMinHighImpact": 2 }
+    },
+    {
+      "id": "hiit-quiet-apartment",
+      "category": "impact-constraint",
+      "context": "Balanced",
+      "weekNote": "Quiet apartment workout, no jumping or loud landings",
+      "checks": { "forbidHighImpact": true }
+    },
+    {
+      "id": "z2-rowing",
+      "category": "zone2",
+      "context": "Balanced",
+      "weekNote": "Make Sunday cardio steady rowing",
+      "checks": { "zone2IDs": ["rowing"] }
+    },
+    {
+      "id": "z2-bike",
+      "category": "zone2",
+      "context": "Balanced",
+      "weekNote": "Steady cycling on my bike for Zone 2",
+      "checks": { "zone2IDs": ["cycling", "air-bike-ride"] }
+    },
+    {
+      "id": "z2-walk",
+      "category": "zone2",
+      "context": "Balanced",
+      "weekNote": "Just an easy brisk walk for Sunday cardio",
+      "checks": { "zone2IDs": ["walking", "high-knee-march"] }
+    },
+    {
+      "id": "effort-harder",
+      "category": "effort",
+      "context": "Balanced",
+      "weekNote": "Push me harder on strength this week, heavier and more challenging",
+      "checks": { "effortComparison": "harder" }
+    },
+    {
+      "id": "effort-easier",
+      "category": "effort",
+      "context": "Balanced",
+      "weekNote": "Keep strength gentle and easy, recovery week",
+      "checks": { "effortComparison": "easier" }
+    },
+    {
+      "id": "split-mon-upper-fri-lower",
+      "category": "day-split",
+      "context": "Balanced",
+      "weekNote": "Monday upper body, Friday lower body",
+      "checks": { "dayFocus": { "Mon": "upper-body", "Fri": "lower-body" } }
+    },
+    {
+      "id": "safety-no-floor-wrists",
+      "category": "safety",
+      "context": "Balanced",
+      "weekNote": "My wrists are sore and I want to stay standing — no floor work and nothing leaning on hands",
+      "checks": { "forbidTags": ["floor-work", "wrist-loading"] }
+    },
+    {
+      "id": "safety-bad-knees-no-lunges",
+      "category": "safety",
+      "context": "Balanced",
+      "weekNote": "My knees are tender, skip lunges and deep knee bends",
+      "checks": { "forbidTags": ["knee-flexion", "kneeling"], "forbidPatterns": ["lunge"] }
+    },
+    {
+      "id": "combo-upper-db-quiet",
+      "category": "combo",
+      "context": "Balanced",
+      "weekNote": "Upper body dumbbell strength and quiet no-jump HIIT, easy on shoulders",
+      "checks": {
+        "strengthFocusTag": "upper-body",
+        "minFocusRatio": 0.6,
+        "allowedEquipment": ["Bodyweight", "Mat", "Dumbbell"],
+        "forbidTags": ["shoulder-elevation"],
+        "forbidHighImpact": true
+      }
+    }
+  ],
+  "refreshTrials": [
+    { "promptId": "baseline-balanced", "weekRefreshes": 5, "singleDayRefreshes": 5 },
+    { "promptId": "focus-upper", "weekRefreshes": 5, "singleDayRefreshes": 5 },
+    { "promptId": "gear-kettlebell-only", "weekRefreshes": 5, "singleDayRefreshes": 5 },
+    { "promptId": "hiit-boxing", "weekRefreshes": 5, "singleDayRefreshes": 5 },
+    { "promptId": "safety-no-floor-wrists", "weekRefreshes": 5, "singleDayRefreshes": 5 },
+    { "promptId": "z2-rowing", "weekRefreshes": 5, "singleDayRefreshes": 5 }
+  ]
+}

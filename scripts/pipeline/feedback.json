@@ -1,0 +1,5 @@
+{"schemaVersion":1,"corrections":[
+  {"action":"swap","kind":"strength","rejected":"push-up","replacement":"floor-press"},
+  {"action":"skip","kind":"hiit","rejected":"jump-squat","replacement":"step-jack"},
+  {"action":"exclude","kind":"strength","rejected":"reverse-lunge","replacement":"bodyweight-squat"}
+]}

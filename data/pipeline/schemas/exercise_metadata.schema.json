@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkoutBuddy Exercise Metadata",
+  "type": "object",
+  "required": ["exercise_id", "canonical_name", "equipment", "category", "focus", "difficulty", "model_name", "confidence"],
+  "properties": {
+    "exercise_id": {"type": "string"},
+    "canonical_name": {"type": "string"},
+    "equipment": {"type": "array", "items": {"type": "string"}},
+    "category": {"type": "array", "items": {"type": "string"}},
+    "focus": {"type": "array", "items": {"type": "string"}},
+    "difficulty": {"type": "string", "enum": ["easy", "medium", "hard"]},
+    "model_name": {"type": "string"},
+    "model_version": {"type": "string"},
+    "difficulty_model_name": {"type": "string"},
+    "difficulty_model_version": {"type": "string"},
+    "difficulty_confidence": {"type": "number"},
+    "confidence": {"type": "number"},
+    "support": {"type": "object"}
+  },
+  "additionalProperties": true
+}

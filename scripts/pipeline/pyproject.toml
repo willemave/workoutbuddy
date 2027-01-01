@@ -1,0 +1,12 @@
+[project]
+name = "workoutbuddy-pipeline"
+version = "1.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy==1.26.4"]
+
+[project.optional-dependencies]
+export = ["coremltools==9.0", "torch==2.11.0", "transformers==5.8.0"]
+train = ["mlx-lm==0.32.2", "mlx==0.32.4", "transformers==5.23.0"]
+
+[tool.uv]
+conflicts = [[{extra = "export"}, {extra = "train"}]]

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkoutBuddy Exercise Cluster",
+  "type": "object",
+  "required": ["cluster_id", "canonical_name", "members", "model_name", "settings"],
+  "properties": {
+    "cluster_id": {"type": "string"},
+    "canonical_name": {"type": "string"},
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["candidate_id", "span_text"],
+        "properties": {
+          "candidate_id": {"type": "string"},
+          "span_text": {"type": "string"},
+          "clean_name": {"type": "string"},
+          "source_url": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "model_name": {"type": "string"},
+    "settings": {"type": "object"}
+  },
+  "additionalProperties": true
+}

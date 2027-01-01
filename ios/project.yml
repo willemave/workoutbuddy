@@ -1,0 +1,149 @@
+name: WorkoutBuddy
+options:
+  bundleIdPrefix: com.willemsavenue
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: '27.0'
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    TARGETED_DEVICE_FAMILY: '1,2'
+    DEVELOPMENT_TEAM: VP6398XD9K
+    CODE_SIGN_STYLE: Automatic
+packages:
+  WorkoutCore:
+    path: WorkoutCore
+  MLX:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    exactVersion: 2.31.3
+  SwiftTransformers:
+    url: https://github.com/huggingface/swift-transformers
+    exactVersion: 1.2.1
+  MLXRuntime:
+    url: https://github.com/ml-explore/mlx-swift
+    exactVersion: 0.31.3
+targets:
+  WorkoutBuddy:
+    type: application
+    platform: iOS
+    sources:
+      - path: WeeklyAssets/WeeklyCatalog
+        type: folder
+        buildPhase: resources
+      - path: WeeklyAssets/WorkoutBGE.mlpackage
+      - path: WorkoutBuddy/Resources/CatalogLocalizations
+        type: folder
+        buildPhase: resources
+      - path: WorkoutBuddy
+        excludes: ["**/*.tmp", "Resources/CatalogLocalizations"]
+    info:
+      path: WorkoutBuddy/Info.plist
+      properties:
+        ITSAppUsesNonExemptEncryption: false
+        WorkoutContentPublicKey: $(WORKOUT_CONTENT_PUBLIC_KEY)
+        WorkoutDownloadMotions: $(WORKOUT_DOWNLOAD_MOTIONS)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: Tap the mic to say your searches and notes. Fully local, no data leaves your device.
+        NSSpeechRecognitionUsageDescription: WorkoutBuddy turns what you say into text. Fully local, no data leaves your device.
+        UIAppFonts: [Anton-Regular.ttf, JetBrainsMono-Regular.ttf, JetBrainsMono-Bold.ttf]
+        UIUserInterfaceStyle: Dark
+    preBuildScripts:
+      - name: Verify pinned asset release
+        script: '"$SRCROOT/scripts/verify_assets.sh"'
+        basedOnDependencyAnalysis: false
+    dependencies:
+      - package: WorkoutCore
+      - package: SwiftTransformers
+        product: Tokenizers
+      - package: MLXRuntime
+        product: MLX
+      - package: MLXRuntime
+        product: MLXNN
+      - package: MLX
+        product: MLXLLM
+      - package: MLX
+        product: MLXLMCommon
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.willemsavenue.workoutbuddy
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: 22
+        WORKOUT_CONTENT_PUBLIC_KEY: ''
+        WORKOUT_DOWNLOAD_MOTIONS: 'NO'
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: WorkoutBuddy
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: 'UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight' 
+      configs:
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: 'exercise_catalog.sqlite generation_rules.json catalog_manifest.json model_manifest.json'
+    postBuildScripts:
+      - name: Select offline exercise demos
+        script: |
+          /usr/bin/python3 "$SRCROOT/../scripts/motion/bundle_motions.py"
+        basedOnDependencyAnalysis: false
+      - name: Keep development fixtures out of Release
+        script: |
+          if [ "$CONFIGURATION" = Release ]; then
+            /usr/bin/env python3 "$SRCROOT/../scripts/verify_ios_release.py" --resources "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+            for name in exercise_catalog.sqlite generation_rules.json catalog_manifest.json model_manifest.json; do
+              if [ -e "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$name" ]; then
+                echo "error: Development fixture found in Release: $name"
+                exit 1
+              fi
+            done
+          fi
+        basedOnDependencyAnalysis: false
+  ModelSmoke:
+    type: tool
+    platform: macOS
+    deploymentTarget: '15.0'
+    sources:
+      - Tools/ModelSmoke.swift
+      - Tools/CorpusSmoke.swift
+      - WorkoutBuddy/Services/BGEWeeklySearch.swift
+      - WorkoutBuddy/Services/WeeklyBenchmark.swift
+      - WorkoutBuddy/Services/LocalModel.swift
+    dependencies:
+      - package: WorkoutCore
+      - package: WorkoutCore
+        product: WorkoutPlannerReference
+      - package: SwiftTransformers
+        product: Tokenizers
+      - package: MLXRuntime
+        product: MLX
+      - package: MLXRuntime
+        product: MLXNN
+      - package: MLX
+        product: MLXLLM
+      - package: MLX
+        product: MLXLMCommon
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  WorkoutBuddyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [WorkoutBuddyUITests]
+    dependencies:
+      - target: WorkoutBuddy
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  WorkoutBuddy:
+    build:
+      targets:
+        WorkoutBuddy: all
+    test:
+      targets: [WorkoutBuddyUITests]
+  ModelSmoke:
+    build:
+      targets:
+        ModelSmoke: all

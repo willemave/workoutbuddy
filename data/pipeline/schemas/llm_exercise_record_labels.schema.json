@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkoutBuddy LLM exercise record labels",
+  "type": "object",
+  "required": ["labels"],
+  "properties": {
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "kind",
+          "canonical_base",
+          "components",
+          "equipment",
+          "body_position",
+          "stance",
+          "laterality",
+          "load_position",
+          "tempo",
+          "impact",
+          "confidence",
+          "evidence"
+        ],
+        "properties": {
+          "candidate_id": {"type": "string"},
+          "kind": {
+            "type": "string",
+            "enum": [
+              "atomic_exercise",
+              "compound_exercise",
+              "transition_or_instruction",
+              "non_exercise_noise"
+            ]
+          },
+          "canonical_base": {"type": ["string", "null"]},
+          "components": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "equipment": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "body_position": {"type": ["string", "null"]},
+          "stance": {"type": ["string", "null"]},
+          "laterality": {
+            "type": "string",
+            "enum": ["bilateral", "left", "right", "alternating", "single_side", "unspecified"]
+          },
+          "load_position": {"type": ["string", "null"]},
+          "tempo": {"type": ["string", "null"]},
+          "impact": {
+            "type": "string",
+            "enum": ["low", "mixed", "high", "unknown"]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": ["high", "medium", "low"]
+          },
+          "evidence": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

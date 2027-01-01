@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkoutBuddy LLM exercise pair judgments",
+  "type": "object",
+  "required": ["anchor_candidate_id", "judgments"],
+  "properties": {
+    "anchor_candidate_id": {"type": "string"},
+    "judgments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["candidate_id", "relationship", "confidence", "decisive_difference"],
+        "properties": {
+          "candidate_id": {"type": "string"},
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "exact_alias",
+              "same_family_variant",
+              "anchor_contains_candidate",
+              "candidate_contains_anchor",
+              "unrelated",
+              "unsure"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": ["high", "medium", "low"]
+          },
+          "decisive_difference": {"type": ["string", "null"]}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

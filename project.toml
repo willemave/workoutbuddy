@@ -1,0 +1,172 @@
+[project]
+name = "workoutbuddy"
+description = "Distributable agent skill built from versioned canonical JSON into one SQLite database."
+language = "python"
+python = "3.13"
+default_command = "smoke"
+
+[paths]
+canonical_catalog = "data/canonical/catalog.json"
+canonical_exercises = "data/canonical/exercises.json"
+canonical_facets = "data/canonical/facets.json"
+canonical_exercise_facets = "data/canonical/exercise_facets.json"
+canonical_exercise_aliases = "data/canonical/exercise_aliases.json"
+canonical_sources = "data/canonical/sources.json"
+canonical_exercise_sources = "data/canonical/exercise_sources.json"
+database = "skills/workoutbuddy/data/exercise_catalog.sqlite"
+workout_log = "data/workout_log.md"
+skill = "skills/workoutbuddy"
+skill_cli = "skills/workoutbuddy/scripts/workoutbuddy.py"
+
+[environments.default]
+python = "python3"
+purpose = "Standard-library canonical-data, SQLite build, validation, and query commands."
+
+[environments.qwen]
+python = ".venv-qwen/bin/python"
+purpose = "Local model/embedding research environment; outputs must be promoted into canonical JSON before release."
+setup = "python3.13 -m venv .venv-qwen && .venv-qwen/bin/pip install sentence-transformers transformers torch scikit-learn typer"
+packages = [
+  "sentence-transformers",
+  "transformers",
+  "torch",
+  "scikit-learn",
+  "typer",
+  "huggingface-hub",
+]
+
+[commands.smoke]
+description = "Verify the repository CLI reads the one shipped SQLite database."
+run = "./workoutbuddy.py search \"physical therapy\" --limit 3 --json"
+reads = ["skills/workoutbuddy/data/exercise_catalog.sqlite"]
+
+[commands.search]
+description = "Search the unique exercise catalog with full text and structured metadata filters."
+run = "./workoutbuddy.py search \"dead bug\" --difficulty easy --equipment mat --focus core --limit 10 --json"
+reads = ["skills/workoutbuddy/data/exercise_catalog.sqlite"]
+
+[commands.random]
+description = "Sample exercises deterministically from a filtered pool."
+run = "./workoutbuddy.py random --equipment kettlebell --focus core --count 3 --seed 7 --json"
+reads = ["skills/workoutbuddy/data/exercise_catalog.sqlite"]
+
+[commands.skill-smoke]
+description = "Verify the packaged skill CLI resolves its colocated SQLite database."
+run = "cd skills/workoutbuddy && ./scripts/workoutbuddy.py search \"kettlebell core\" --limit 3 --json"
+reads = ["skills/workoutbuddy/data/exercise_catalog.sqlite"]
+
+[commands.version-canonical-data]
+description = "Record a deliberate canonical data revision using WORKOUTBUDDY_DATA_VERSION and refresh source checksums."
+run = "python3 scripts/version_canonical_data.py --version \"$WORKOUTBUDDY_DATA_VERSION\""
+reads = [
+  "data/canonical/exercises.json",
+  "data/canonical/facets.json",
+  "data/canonical/exercise_facets.json",
+  "data/canonical/exercise_aliases.json",
+  "data/canonical/sources.json",
+  "data/canonical/exercise_sources.json",
+]
+writes = ["data/canonical/catalog.json"]
+
+[commands.build-release]
+description = "Build the one shipped SQLite database directly from checksummed canonical JSON."
+run = "python3 scripts/build_skill_database.py"
+reads = [
+  "data/canonical/catalog.json",
+  "data/canonical/exercises.json",
+  "data/canonical/facets.json",
+  "data/canonical/exercise_facets.json",
+  "data/canonical/exercise_aliases.json",
+  "data/canonical/sources.json",
+  "data/canonical/exercise_sources.json",
+]
+writes = ["skills/workoutbuddy/data/exercise_catalog.sqlite"]
+
+[commands.validate-release]
+description = "Validate the shipped runtime database and smoke-test its CLI."
+run = '''
+python3 scripts/validate_production_database.py --db skills/workoutbuddy/data/exercise_catalog.sqlite
+cd skills/workoutbuddy && ./scripts/workoutbuddy.py search "kettlebell swing" --limit 3 --json
+'''
+reads = ["skills/workoutbuddy/data/exercise_catalog.sqlite"]
+
+[commands.sync-skill]
+description = "Build the release database and refresh the packaged CLI and workout log."
+run = '''
+python3 scripts/build_skill_database.py
+cp data/workout_log.md skills/workoutbuddy/data/workout_log.md
+cp workoutbuddy.py skills/workoutbuddy/scripts/workoutbuddy.py
+chmod +x skills/workoutbuddy/scripts/workoutbuddy.py
+'''
+reads = [
+  "data/canonical/catalog.json",
+  "data/canonical/exercises.json",
+  "data/canonical/facets.json",
+  "data/canonical/exercise_facets.json",
+  "data/canonical/exercise_aliases.json",
+  "data/canonical/sources.json",
+  "data/canonical/exercise_sources.json",
+  "data/workout_log.md",
+  "workoutbuddy.py",
+]
+writes = [
+  "skills/workoutbuddy/data/exercise_catalog.sqlite",
+  "skills/workoutbuddy/data/workout_log.md",
+  "skills/workoutbuddy/scripts/workoutbuddy.py",
+]
+
+[commands.build-review]
+description = "Regenerate optional local HTML review pages from canonical workout data."
+run = '''
+python3 scripts/build_summary_page.py
+python3 scripts/build_corpus_navigator.py
+'''
+reads = ["data/canonical/workouts.jsonl", "data/pipeline/"]
+writes = ["summary.html", "index.html", "navigator.html"]
+
+[commands.prune]
+description = "Remove reviewed non-workout rows from canonical workouts before republishing the catalog."
+run = "python3 scripts/prune_non_workouts.py"
+reads = ["data/canonical/workouts.jsonl"]
+writes = ["data/canonical/workouts.jsonl", "data/archive/non_workout_prune_report.json"]
+
+[commands.ml-exercise-pipeline]
+description = "Run research/eval gates and publish WORKOUTBUDDY_DATA_VERSION into the shipped SQLite database."
+run = ".venv-qwen/bin/python scripts/run_ml_exercise_pipeline.py --data-version \"$WORKOUTBUDDY_DATA_VERSION\""
+environment = "qwen"
+reads = [
+  "data/canonical/workouts.jsonl",
+  "data/evals/exercise_pipeline/gold_extraction.jsonl",
+  "data/evals/exercise_pipeline/gold_clusters.jsonl",
+  "data/evals/exercise_pipeline/gold_metadata.jsonl",
+  ".venv-qwen/pyvenv.cfg",
+]
+writes = [
+  "data/pipeline/",
+  "data/canonical/catalog.json",
+  "data/canonical/exercises.json",
+  "data/canonical/facets.json",
+  "data/canonical/exercise_facets.json",
+  "data/canonical/exercise_aliases.json",
+  "data/canonical/sources.json",
+  "data/canonical/exercise_sources.json",
+  "skills/workoutbuddy/data/exercise_catalog.sqlite",
+  ".cache/workoutbuddy/curation.sqlite",
+]
+
+[commands.prepare-llm-exercise-dedupe-pilot]
+description = "Prepare a report-only Luna pilot; it cannot change canonical JSON or the release database."
+run = "python3 scripts/llm_exercise_dedupe.py prepare --run-dir data/pipeline/llm_dedupe/pilot --max-records 64 --max-pairs 120 --max-luna-cost 2 --overwrite"
+reads = ["data/pipeline/01_exercise_candidates.jsonl", "data/pipeline/02_qwen_clusters_full_flow.json"]
+writes = ["data/pipeline/llm_dedupe/pilot/"]
+
+[commands.prepare-llm-exercise-dedupe-full]
+description = "Prepare the full report-only Luna run; publishing remains a separate reviewed step."
+run = "python3 scripts/llm_exercise_dedupe.py prepare --run-dir data/pipeline/llm_dedupe/full --max-luna-cost 12 --overwrite"
+reads = ["data/pipeline/01_exercise_candidates.jsonl", "data/pipeline/02_qwen_clusters_full_flow.json"]
+writes = ["data/pipeline/llm_dedupe/full/"]
+
+[commands.serve-review]
+description = "Serve generated local corpus review pages."
+run = "python3 -m http.server 8765"
+url = "http://localhost:8765/navigator.html"

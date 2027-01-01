@@ -1,0 +1,4 @@
+Qwen3.5-0.8B by the Qwen team, distributed under Apache License 2.0.
+MLX 4-bit conversion: mlx-community/Qwen3.5-0.8B-4bit, revision da28692b5f139cb0ec58a356b437486b7dac7462.
+Original model license source: https://huggingface.co/Qwen/Qwen3.5-0.8B/resolve/2fc06364715b967f1860aea9cf38778875588b17/LICENSE
+No model weights modified by WorkoutBuddy.

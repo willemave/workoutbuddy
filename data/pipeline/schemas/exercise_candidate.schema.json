@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkoutBuddy Exercise Candidate",
+  "type": "object",
+  "required": [
+    "candidate_id",
+    "source_text_id",
+    "span_text",
+    "clean_name",
+    "model_name",
+    "model_version",
+    "confidence",
+    "accepted"
+  ],
+  "properties": {
+    "candidate_id": {"type": "string"},
+    "origin": {"type": "string"},
+    "workout_id": {"type": ["string", "null"]},
+    "record_index": {"type": ["integer", "null"]},
+    "move_index": {"type": ["integer", "null"]},
+    "source_text_id": {"type": "string"},
+    "source_text_kind": {"type": "string"},
+    "raw_text": {"type": "string"},
+    "span_text": {"type": "string"},
+    "span_start": {"type": "integer"},
+    "span_end": {"type": "integer"},
+    "clean_name": {"type": "string"},
+    "model_name": {"type": "string"},
+    "model_version": {"type": "string"},
+    "confidence": {"type": "number"},
+    "accepted": {"type": "boolean"},
+    "rejection_reason": {"type": ["string", "null"]},
+    "category": {"type": "string"},
+    "equipment": {"type": "array", "items": {"type": "string"}},
+    "focus": {"type": "array", "items": {"type": "string"}},
+    "source_url": {"type": "string"},
+    "source_type": {"type": "string"},
+    "source_domain": {"type": "string"},
+    "collection_batch": {"type": "string"}
+  },
+  "additionalProperties": true
+}

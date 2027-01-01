@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+.venv-*/
+venv/
+
+# Local environment
+.env
+.env.*
+
+# macOS/editor
+.DS_Store
+*.swp
+*.swo
+
+# Runtime/generated SQLite sidecars
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
+*.sqlite.tmp
+data/workouts.sqlite
+.cache/workoutbuddy/
+data/qwen_embedding_cache/
+# `skills/workoutbuddy/data/exercise_catalog.sqlite` is a release artifact and
+# is intentionally tracked.
+
+# Dev-only Qwen/clustering outputs & local source provenance
+experiments/
+data/canonical/
+data/evals/
+data/ios/catalog_classification.jsonl
+data/workout_log.md
+data/import_reviews/*.json
+data/import_reviews/*.csv
+data/import_reviews/*.svg
+data/pipeline/*
+!data/pipeline/schemas/
+!data/pipeline/schemas/*.json
+
+# Local generated summary pages
+index.html
+!site/public/**/index.html
+navigator.html
+summary.html
+
+# Local generated exercise image corpus
+data/exercise_images/
+data/exercise_illustrations/
+
+# Archived bulky intermediate data
+data/archive/

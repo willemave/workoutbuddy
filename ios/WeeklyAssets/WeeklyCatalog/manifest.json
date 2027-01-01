@@ -1,0 +1,24 @@
+{
+  "catalogVersion": "2026.08.08.1",
+  "checkpoint": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+  "dimensions": 384,
+  "exercises": 3279,
+  "files": {
+    "config.json": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750",
+    "exercise.bin": "b931981126dc340919e296acf12d782dc5e6c64167cba832ff08c201ab1b73a5",
+    "exercise.json": "f3c8a54cff6a541b0f57bc4af535b66d55e804ada1b6a2596465cb78d6fb3df6",
+    "source.bin": "32e08c9660f6146ef0c1becc9e31efeac4b71335d927806ba62636adc9689627",
+    "source.json": "335d1f8ffe284f61b59e1f166d509f22e3bd0255706d41d8a1ae89384cc96f8c",
+    "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "tokenizer_config.json": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+  },
+  "head": "6736d4105cdd6af42ad3aaa4a5921ff5e6b9b403699a2269f30f5dbb3f1dc041",
+  "length": 256,
+  "modelFiles": {
+    "Data/com.apple.CoreML/model.mlmodel": "16e42b0fcfc34c0f82894da14c481fb13c3b50de3588f475da628cdfc96757b1",
+    "Data/com.apple.CoreML/weights/weight.bin": "d10352b8d1bef344cb315a65815e9cdb41bcacfb56e5dbd61dbb556ce61e45e9"
+  },
+  "prefix": "Represent this sentence for searching relevant passages: ",
+  "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "sources": 1700
+}

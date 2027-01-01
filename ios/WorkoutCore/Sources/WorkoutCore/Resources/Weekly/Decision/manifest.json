@@ -1,0 +1,11 @@
+{
+  "role": "coach_decision",
+  "candidate": "jointmix16-2",
+  "revision": "da28692b5f139cb0ec58a356b437486b7dac7462",
+  "files": {
+    "adapter_config.json": "f71c5460ddda8c4d019d3e17121f169b0bb76beb274457ed9d10b225eb4e40bf",
+    "adapters.safetensors": "c180beb0478a88db74b0dc5e7bcd5f9665b588bc831f7566a1180108c4f038c5",
+    "labels.json": "4edd867f6ae2977c18ddea808b35b4dc3f5e3c660d2aba6d4fa06ea968448409",
+    "head.safetensors": "834bab68c7050a221c24aadda4d87376dfddbebe4495c773b1116af96e56f42a"
+  }
+}

@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WorkoutBuddy — Allenamenti divertenti, pianificati sul tuo telefono</title>
+  <meta name="description" content="WorkoutBuddy pianifica sul tuo iPhone o iPad una nuova settimana di forza, HIIT e Zona 2 in base all&#x27;attrezzatura che hai, ai tuoi orari e alle tue note in linguaggio naturale. Gratuito, privato e offline.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta property="og:title" content="WorkoutBuddy — Allenamenti divertenti, pianificati sul tuo telefono">
+  <meta property="og:description" content="WorkoutBuddy pianifica sul tuo iPhone o iPad una nuova settimana di forza, HIIT e Zona 2 in base all&#x27;attrezzatura che hai, ai tuoi orari e alle tue note in linguaggio naturale. Gratuito, privato e offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="../assets/screens/iphone69-2-today.png">
+  <link rel="icon" type="image/png" href="../assets/app-icon.png">
+  <link rel="apple-touch-icon" href="../assets/app-icon.png">
+  <style>
+    @font-face {
+      font-family: "Anton";
+      src: url("../assets/fonts/Anton-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("../assets/fonts/JetBrainsMono-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("../assets/fonts/JetBrainsMono-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #0a0a0a;
+      --stage: #000000;
+      --tile: #1b1b1b;
+      --tile-hover: #242424;
+      --paper: #ededed;
+      --body: #d2cfc8;
+      --muted: #9b9890;
+      --rule: #ece9e1;
+      --line: #3d3d3d;
+      --border: #5a5a5a;
+      --orange: #ff5400;
+      --orange-hover: #ff6a22;
+      --amber: #ffd000;
+      --green: #5be37d;
+      --radius-card: 6px;
+      --radius-cta: 8px;
+      --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+      --display-weight: 400;
+      --display-case: uppercase;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Apple SD Gothic Neo", "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { background: var(--ink); color: var(--paper); scroll-behavior: smooth; color-scheme: dark; }
+    body {
+      margin: 0;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--font-sans);
+      font-size: 17px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    ::selection { background: var(--orange); color: var(--stage); }
+    a {
+      color: var(--paper);
+      text-underline-offset: 4px;
+      text-decoration-thickness: 1.5px;
+      text-decoration-color: var(--border);
+      transition: color 160ms var(--ease-out), text-decoration-color 160ms var(--ease-out);
+    }
+    a:hover { color: var(--orange); text-decoration-color: var(--orange); }
+    :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 3px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .site-header { padding: 20px 0 0; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; flex-wrap: wrap; }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--paper);
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .brand:hover { color: var(--paper); }
+    .brand img { width: 26px; height: 26px; border-radius: 6px; display: block; }
+    .top-nav { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .top-nav a {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: var(--display-case); text-decoration: none; color: var(--body);
+    }
+    .top-nav a:hover { color: var(--paper); }
+    .top-rule { height: 3px; background: var(--rule); width: 100%; }
+    .lang-bar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0 0;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    }
+    .lang-bar a { color: var(--muted); text-decoration: none; padding: 2px 4px; }
+    .lang-bar a:hover { color: var(--paper); }
+    .lang-cur { color: var(--ink); background: var(--rule); padding: 2px 6px; border-radius: 3px; }
+    .cta {
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 54px;
+      padding: 12px 20px; background: var(--orange); color: var(--stage); border-radius: var(--radius-cta);
+      text-decoration: none; font-family: var(--font-display); font-weight: var(--display-weight);
+      font-size: 21px; letter-spacing: 0.02em; text-transform: var(--display-case); line-height: 1.05;
+      transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+    }
+    .cta:hover { background: var(--orange-hover); color: var(--stage); transform: translateY(-1px); }
+    .cta:active { transform: translateY(0); }
+    .cta svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .hero { padding: 48px 0 72px; display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(260px, 0.82fr); gap: 48px; align-items: center; }
+    .hero h1 {
+      font-family: var(--font-display); font-weight: var(--display-weight);
+      font-size: clamp(2.8rem, 5.6vw, 5rem); line-height: 1.08; letter-spacing: 0.01em;
+      text-transform: var(--display-case); margin: 0 0 22px; color: var(--paper); text-wrap: balance;
+      word-break: normal; overflow-wrap: anywhere;
+    }
+    .hero-lede { font-size: 19px; line-height: 1.55; color: var(--body); max-width: 48ch; margin: 0 0 32px; }
+    .hero-actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+    .hero-actions .cta { min-width: 280px; }
+    .secondary-link { font-family: var(--font-mono); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: var(--display-case); color: var(--paper); padding: 12px 0; }
+    .hero-meta { margin: 0; font-size: 14px; color: var(--muted); max-width: 52ch; }
+    .hero-device { justify-self: center; width: 100%; max-width: 318px; }
+    .phone-frame { background: var(--stage); border: 2px solid #2e2e2e; border-radius: 36px; padding: 10px; box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72); }
+    .phone-frame img { display: block; width: 100%; height: auto; border-radius: 26px; background: var(--stage); }
+    .device-caption { margin: 14px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+    .section { padding: 72px 0; border-top: 1px solid var(--line); }
+    .section h2 {
+      font-family: var(--font-display); font-weight: var(--display-weight);
+      font-size: clamp(2rem, 3.8vw, 3.1rem); line-height: 1.1; letter-spacing: 0.01em;
+      text-transform: var(--display-case); margin: 0 0 14px; color: var(--paper); text-wrap: balance;
+      word-break: normal; overflow-wrap: anywhere;
+    }
+    .section-intro { color: var(--body); max-width: 62ch; margin: 0 0 32px; }
+    .note-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    .note-tab {
+      appearance: none; background: var(--stage); color: var(--paper); border: 1.5px solid var(--border);
+      border-radius: var(--radius-card); padding: 11px 16px; font-family: var(--font-sans); font-size: 15px;
+      font-weight: 600; cursor: pointer; text-align: left;
+      transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+    .note-tab:hover { background: var(--tile-hover); border-color: var(--paper); }
+    .note-tab[aria-selected="true"] { background: var(--rule); color: var(--ink); border-color: var(--rule); }
+    .night-board { background: var(--stage); border: 1.5px solid var(--border); border-radius: var(--radius-card); padding: 28px; }
+    .board-grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 32px; align-items: start; }
+    .board-note-quote { font-family: var(--font-mono); font-size: 13px; color: var(--muted); margin: 0 0 8px; text-transform: var(--display-case); letter-spacing: 0.08em; }
+    .board-note-text { font-size: 20px; font-weight: 600; color: var(--paper); margin: 0 0 18px; line-height: 1.35; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .chip {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.07em;
+      text-transform: var(--display-case); padding: 5px 10px; border-radius: 4px;
+      background: var(--tile); color: var(--paper); border: 1px solid var(--border);
+    }
+    .chip--orange { background: var(--orange); color: var(--stage); border-color: var(--orange); }
+    .chip--green { background: var(--green); color: var(--stage); border-color: var(--green); }
+    .chip--amber { background: var(--amber); color: var(--stage); border-color: var(--amber); }
+    .week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+    .day-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 58px; padding: 8px 4px; background: var(--ink); border: 1.5px solid var(--line); border-radius: var(--radius-card); }
+    .day-tile--active { background: var(--tile); border-color: var(--paper); border-width: 2px; }
+    .day-letter { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1; }
+    .day-tile--active .day-letter { color: var(--paper); }
+    .day-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .day-dot--strength { background: var(--paper); }
+    .day-dot--hiit { background: var(--orange); }
+    .day-dot--zone2 { background: var(--amber); }
+    .day-dot--rest { background: transparent; border: 1.5px solid #4d4d4d; }
+    .board-legend { display: flex; flex-wrap: wrap; gap: 16px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-transform: var(--display-case); letter-spacing: 0.06em; margin-bottom: 18px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .board-summary { margin: 0; font-size: 15px; color: var(--body); line-height: 1.55; }
+    .session-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid var(--rule); margin-bottom: 4px; }
+    .session-day { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 30px; line-height: 1.05; text-transform: var(--display-case); color: var(--paper); margin: 0; }
+    .session-kind { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 22px; line-height: 1.05; text-transform: var(--display-case); }
+    .session-kind--strength { color: var(--paper); }
+    .session-kind--hiit { color: var(--orange); }
+    .session-kind--zone2 { color: var(--amber); }
+    .session-meta { font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-transform: var(--display-case); letter-spacing: 0.06em; margin: 10px 0 12px; font-variant-numeric: tabular-nums; }
+    .move-list { list-style: none; margin: 0; padding: 0; }
+    .move-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .move-row:last-child { border-bottom: 0; }
+    .move-num { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .move-name { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 22px; line-height: 1.1; text-transform: var(--display-case); color: var(--paper); margin: 0 0 3px; }
+    .move-detail { font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-transform: var(--display-case); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+    .board-fade { transition: opacity 160ms var(--ease-out); }
+    .board-fade.is-swapping { opacity: 0.35; }
+    .screens-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: start; }
+    .screen-figure { margin: 0; }
+    .screen-shot { background: var(--stage); border: 1.5px solid var(--line); border-radius: 22px; padding: 8px; margin-bottom: 14px; }
+    .screen-shot img { display: block; width: 100%; height: auto; border-radius: 15px; background: var(--stage); }
+    .screen-title { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 21px; line-height: 1.15; text-transform: var(--display-case); color: var(--paper); margin: 0 0 6px; }
+    .screen-caption { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.5; }
+    .download-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr); gap: 48px; align-items: start; }
+    .step-list { list-style: none; margin: 0; padding: 0; }
+    .step-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; padding: 22px 0; border-top: 1px solid var(--line); }
+    .step-item:first-child { padding-top: 4px; border-top: 0; }
+    .step-num { font-family: "Anton", Impact, sans-serif; font-size: 36px; line-height: 1; color: var(--orange); font-variant-numeric: tabular-nums; }
+    .step-item h3 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 23px; line-height: 1.15; text-transform: var(--display-case); margin: 0 0 8px; color: var(--paper); }
+    .step-item p { margin: 0; color: var(--body); max-width: 52ch; }
+    .install-panel { background: var(--stage); border: 1.5px solid var(--border); border-radius: var(--radius-card); padding: 24px; }
+    .install-app-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+    .install-app-row img { width: 56px; height: 56px; border-radius: 13px; display: block; flex-shrink: 0; }
+    .install-app-name { font-family: "Anton", Impact, sans-serif; font-size: 22px; line-height: 1.05; text-transform: uppercase; margin: 0 0 4px; }
+    .install-app-sub { margin: 0; font-size: 14px; color: var(--muted); }
+    .qr-block { display: flex; align-items: center; gap: 18px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+    .qr-block img { width: 116px; height: 116px; border-radius: 4px; display: block; flex-shrink: 0; background: var(--rule); }
+    .qr-copy { margin: 0; font-size: 14px; color: var(--body); line-height: 1.45; }
+    .install-panel .cta { width: 100%; margin-bottom: 14px; }
+    .install-url { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--muted); word-break: break-all; }
+    .facts-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
+    .facts-split h2 { font-size: clamp(1.7rem, 2.9vw, 2.25rem); }
+    .facts-split p { color: var(--body); max-width: 52ch; margin: 0 0 14px; }
+    .facts-split p:last-child { margin-bottom: 0; }
+    .site-footer { border-top: 3px solid var(--rule); padding: 28px 0 56px; margin-top: 24px; }
+    .footer-row { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 22px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: var(--display-case); }
+    .footer-links a { text-decoration: none; color: var(--body); }
+    .footer-links a:hover { color: var(--orange); }
+    .footer-copy { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin: 0; }
+    .footer-medical { margin: 0; font-size: 13px; color: var(--muted); max-width: 72ch; line-height: 1.5; }
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding: 36px 0 56px; gap: 40px; }
+      .hero-device { max-width: 300px; }
+      .board-grid, .download-grid, .facts-split { grid-template-columns: 1fr; gap: 28px; }
+      .screens-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding: 0 18px; }
+      .top-nav { gap: 14px; }
+      .hero-actions .cta { width: 100%; min-width: 0; }
+      .night-board { padding: 20px 16px; }
+      .screens-grid { grid-template-columns: 1fr; max-width: 310px; margin: 0 auto; }
+      .step-item { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; }
+      .qr-block { flex-direction: column; align-items: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <div class="top-bar">
+        <a class="brand" href="./">
+          <img src="../assets/app-icon.png" alt="" width="26" height="26">
+          <span>WorkoutBuddy</span>
+        </a>
+        <nav class="top-nav" aria-label="Primary">
+          <a href="#download">Come scaricare</a>
+          <a href="./privacy/">Privacy</a>
+          <a href="./support/">Supporto</a>
+          <a href="https://github.com/willemave/workoutbuddy">GitHub</a>
+        </nav>
+      </div>
+      <div class="top-rule" aria-hidden="true"></div>
+      <div class="lang-bar" aria-label="Language"><a href="../" lang="en" title="English">EN</a><a href="../es/" lang="es" title="Español">ES</a><a href="../fr/" lang="fr" title="Français">FR</a><a href="../de/" lang="de" title="Deutsch">DE</a><span class="lang-cur" aria-current="true" title="Italiano">IT</span><a href="../pt-BR/" lang="pt-BR" title="Português">PT</a><a href="../ja/" lang="ja" title="日本語">JA</a><a href="../ko/" lang="ko" title="한국어">KO</a></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <h1 id="hero-title">Allenamenti divertenti, pianificati sul tuo telefono</h1>
+          <p class="hero-lede">WorkoutBuddy crea una nuova settimana di sessioni di forza, HIIT e Zona 2 in base all&#x27;attrezzatura che possiedi e ai giorni in cui vuoi allenarti. Ogni esercizio ha una demo in 3D, timer integrati e un diario locale.</p>
+          <div class="hero-actions">
+            <a class="cta" href="https://apps.apple.com/app/id6842737303">
+              <span>Scarica su App Store</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </a>
+            <a class="secondary-link" href="#download">Passaggi di installazione e QR</a>
+          </div>
+          <p class="hero-meta">Gratuito su iPhone e iPad, senza account né tracciamento.</p>
+        </div>
+
+        <div class="hero-device">
+          <div class="phone-frame">
+            <img src="../assets/screens/iphone69-2-today.png" alt="WorkoutBuddy Today" width="1320" height="2868">
+          </div>
+          <p class="device-caption">Vista Oggi con barra di 7 giorni e quattro esercizi di forza.</p>
+        </div>
+      </section>
+
+      <section class="section" id="notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">Digli cosa è cambiato questa settimana</h2>
+        <p class="section-intro">Quando crei una nuova settimana, scrivi o detta una breve nota su articolazioni indolenzite, attrezzatura da viaggio o pavimenti rumorosi. Il dispositivo interpreta la nota in locale e ricostruisce il piano senza alcun server.</p>
+        <div class="note-tabs" role="tablist"><button class="note-tab" type="button" role="tab" id="tab-default" aria-selected="true" aria-controls="board-panel" data-scenario="default">Nessuna nota particolare</button><button class="note-tab" type="button" role="tab" id="tab-knee" aria-selected="false" aria-controls="board-panel" data-scenario="knee">&quot;Mi fa male il ginocchio, evita il lavoro a terra&quot;</button><button class="note-tab" type="button" role="tab" id="tab-kettlebell" aria-selected="false" aria-controls="board-panel" data-scenario="kettlebell">&quot;Questa settimana ho solo un kettlebell&quot;</button><button class="note-tab" type="button" role="tab" id="tab-quiet" aria-selected="false" aria-controls="board-panel" data-scenario="quiet">&quot;HIIT silenzioso, ho i vicini al piano di sopra&quot;</button></div>
+        <div class="night-board" id="board-panel" role="tabpanel" aria-labelledby="tab-default" aria-live="polite">
+          <div class="board-grid board-fade" id="board-content">
+            <div>
+              <p class="board-note-quote">Nota settimanale</p>
+              <p class="board-note-text" id="scenario-quote">Settimana standard da 180 min con attrezzatura di casa</p>
+              <div class="chip-row" id="scenario-chips"><span class="chip chip--green">Pianificatore sul dispositivo</span><span class="chip">Tutta la tua attrezzatura</span></div>
+              <div class="week-strip" id="week-strip"><div class="day-tile day-tile--active"><span class="day-letter">L</span><span class="day-dot day-dot--strength"></span></div><div class="day-tile"><span class="day-letter">M</span><span class="day-dot day-dot--hiit"></span></div><div class="day-tile"><span class="day-letter">M</span><span class="day-dot day-dot--zone2"></span></div><div class="day-tile"><span class="day-letter">G</span><span class="day-dot day-dot--strength"></span></div><div class="day-tile"><span class="day-letter">V</span><span class="day-dot day-dot--rest"></span></div><div class="day-tile"><span class="day-letter">S</span><span class="day-dot day-dot--strength"></span></div><div class="day-tile"><span class="day-letter">D</span><span class="day-dot day-dot--zone2"></span></div></div>
+              <div class="board-legend" aria-hidden="true">
+                <span class="legend-item"><span class="day-dot day-dot--strength"></span>Forza</span>
+                <span class="legend-item"><span class="day-dot day-dot--hiit"></span>HIIT</span>
+                <span class="legend-item"><span class="day-dot day-dot--zone2"></span>Zona 2</span>
+                <span class="legend-item"><span class="day-dot day-dot--rest"></span>Riposo</span>
+              </div>
+              <p class="board-summary" id="scenario-summary">Bilancia gli schemi di spinta e tirata della parte superiore, flessione d&#x27;anca e accosciata su tre giorni di forza da 30 minuti, una sessione HIIT da 20 minuti e due blocchi in Zona 2.</p>
+            </div>
+            <div>
+              <div class="session-head">
+                <h3 class="session-day" id="session-day">Lunedì</h3>
+                <span class="session-kind session-kind--strength" id="session-kind">Forza</span>
+              </div>
+              <p class="session-meta" id="session-meta">35 MIN / 4 ESERCIZI / 14 SERIE</p>
+              <ol class="move-list" id="move-list"><li class="move-row"><span class="move-num">00</span><div><p class="move-name">Riscaldamento 5 min</p><span class="move-detail">Standard / 6 esercizi</span></div></li><li class="move-row"><span class="move-num">01</span><div><p class="move-name">Rematore con kettlebell</p><span class="move-detail">4 serie / Kettlebell</span></div></li><li class="move-row"><span class="move-num">02</span><div><p class="move-name">Affondo inverso</p><span class="move-detail">4 serie / Corpo libero</span></div></li><li class="move-row"><span class="move-num">03</span><div><p class="move-name">Distensioni a terra</p><span class="move-detail">3 serie / Kettlebell</span></div></li><li class="move-row"><span class="move-num">04</span><div><p class="move-name">Squat con kettlebell</p><span class="move-detail">3 serie / Kettlebell</span></div></li></ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="screens" aria-labelledby="screens-title">
+        <h2 id="screens-title">Dentro l&#x27;app</h2>
+        <p class="section-intro">Schermate ad alto contrasto pensate per essere lette dal tappetino, con ogni passaggio dell&#x27;allenamento e indicazione di movimento a portata di tocco.</p>
+        <div class="screens-grid"><figure class="screen-figure"><div class="screen-shot"><img src="../assets/screens/iphone69-1-welcome.png" alt="WorkoutBuddy Welcome" width="1320" height="2868" loading="lazy"></div><figcaption><p class="screen-title">Configurazione semplice</p><p class="screen-caption">Inizi subito, senza schermate di registrazione. Prima vengono attrezzatura, orari e scelte sulla privacy.</p></figcaption></figure><figure class="screen-figure"><div class="screen-shot"><img src="../assets/screens/iphone69-2-today.png" alt="WorkoutBuddy Today" width="1320" height="2868" loading="lazy"></div><figcaption><p class="screen-title">La sessione di oggi</p><p class="screen-caption">Guarda l&#x27;intera settimana a colpo d&#x27;occhio, sostituisci un singolo esercizio o tocca Avvia per serie guidate e timer di recupero.</p></figcaption></figure><figure class="screen-figure"><div class="screen-shot"><img src="../assets/screens/iphone69-3-week.png" alt="WorkoutBuddy Plan Your Week" width="1320" height="2868" loading="lazy"></div><figcaption><p class="screen-title">Il tuo mix settimanale</p><p class="screen-caption">Scegli una combinazione predefinita o tocca un giorno qualsiasi per alternare Forza, HIIT, Zona 2 e Riposo con obiettivi in minuti personalizzati.</p></figcaption></figure><figure class="screen-figure"><div class="screen-shot"><img src="../assets/screens/iphone69-4-demo.png" alt="WorkoutBuddy 3D Demo" width="1320" height="2868" loading="lazy"></div><figcaption><p class="screen-title">Demo di movimento in 3D</p><p class="screen-caption">Scorri ogni fase della ripetizione con brevi indicazioni, oppure segna qualsiasi esercizio per escluderlo dai piani futuri.</p></figcaption></figure></div>
+      </section>
+
+      <section class="section" id="download" aria-labelledby="download-title">
+        <h2 id="download-title">Come scaricare</h2>
+        <p class="section-intro">Installa WorkoutBuddy dall&#x27;App Store su iPhone o iPad. La configurazione richiede un paio di minuti e in seguito la pianificazione funziona offline.</p>
+        <div class="download-grid">
+          <ol class="step-list"><li class="step-item"><span class="step-num" aria-hidden="true">01</span><div><h3>Scaricala su App Store</h3><p>Apri il link dell&#x27;App Store su iPhone o iPad, oppure inquadra il codice QR con la fotocamera, e tocca Ottieni. WorkoutBuddy è gratuito, senza account né abbonamento.</p></div></li><li class="step-item"><span class="step-num" aria-hidden="true">02</span><div><h3>Scegli attrezzatura e giorni</h3><p>Tocca Inizia, seleziona l&#x27;attrezzatura che possiedi e scegli i giorni e i minuti settimanali desiderati per Forza, HIIT e Zona 2.</p></div></li><li class="step-item"><span class="step-num" aria-hidden="true">03</span><div><h3>Completa il download iniziale dell&#x27;IA</h3><p>Mentre completi la configurazione, WorkoutBuddy scarica il modello di pianificazione sul dispositivo (circa 660 MB) tramite Wi-Fi per impostazione predefinita, con un&#x27;opzione per la rete cellulare nella prima schermata. Tieni l&#x27;app aperta fino al termine; le parti già scaricate restano salvate se metti in pausa e in seguito la pianificazione funziona offline.</p></div></li></ol>
+          <aside class="install-panel">
+            <div class="install-app-row">
+              <img src="../assets/app-icon.png" alt="WorkoutBuddy" width="56" height="56">
+              <div>
+                <p class="install-app-name">WorkoutBuddy</p>
+                <p class="install-app-sub">iPhone e iPad, gratis su App Store</p>
+              </div>
+            </div>
+            <div class="qr-block">
+              <img src="../assets/app-store-qr.svg" alt="QR Code" width="116" height="116">
+              <p class="qr-copy">Sei al computer? Punta la fotocamera di iPhone o iPad su questo codice per aprire subito la scheda su App Store.</p>
+            </div>
+            <a class="cta" href="https://apps.apple.com/app/id6842737303">
+              <span>Apri su App Store</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </a>
+            <p class="install-url">apps.apple.com/app/id6842737303</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="facts-split">
+          <div>
+            <h2>Privato sul tuo dispositivo</h2>
+            <p>L&#x27;elenco dell&#x27;attrezzatura, il programma settimanale, le note e il diario degli allenamenti restano sul tuo telefono. WorkoutBuddy non ha accesso tramite login né strumenti di analisi, ed esclude la cronologia dal backup automatico su iCloud.</p>
+            <p>Esporta o cancella la tua cronologia in qualsiasi momento dalle Impostazioni, oppure leggi l&#x27;intera <a href="./privacy/">informativa sulla privacy</a>.</p>
+          </div>
+          <div>
+            <h2>IA locale con limiti rigorosi</h2>
+            <p>Le note settimanali vengono analizzate su Apple Silicon con un modello locale Qwen3.5 a 4 bit e un adattatore decisionale compatto eseguito tramite MLX Swift. Regole deterministiche del pianificatore applicano poi i tuoi limiti su articolazioni, lavoro a terra, impatto e attrezzatura prima di salvare la settimana.</p>
+            <p>Esamina il codice e i dettagli del modello nel <a href="https://github.com/willemave/workoutbuddy">repository GitHub</a>.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-row">
+        <div class="footer-links">
+          <a href="https://apps.apple.com/app/id6842737303">App Store</a>
+          <a href="./privacy/">Informativa sulla privacy</a>
+          <a href="./support/">Supporto</a>
+          <a href="https://github.com/willemave/workoutbuddy">GitHub</a>
+          <a href="mailto:support@willemsavenue.com">support@willemsavenue.com</a>
+        </div>
+        <p class="footer-copy">© 2026 Willems Avenue</p>
+      </div>
+      <p class="footer-medical">WorkoutBuddy non fornisce consulenza medica. Consulta un medico prima di iniziare un nuovo programma di allenamento e fermati se avverti dolore, capogiri o mancanza di fiato.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var scenarios = {"default": {"quote": "Settimana standard da 180 min con attrezzatura di casa", "chips": [{"text": "Pianificatore sul dispositivo", "tone": "green"}, {"text": "Tutta la tua attrezzatura", "tone": ""}], "activeDayIndex": 0, "day": "Lunedì", "kind": "Forza", "kindClass": "strength", "meta": "35 MIN / 4 ESERCIZI / 14 SERIE", "summary": "Bilancia gli schemi di spinta e tirata della parte superiore, flessione d'anca e accosciata su tre giorni di forza da 30 minuti, una sessione HIIT da 20 minuti e due blocchi in Zona 2.", "moves": [{"num": "00", "name": "Riscaldamento 5 min", "detail": "Standard / 6 esercizi"}, {"num": "01", "name": "Rematore con kettlebell", "detail": "4 serie / Kettlebell"}, {"num": "02", "name": "Affondo inverso", "detail": "4 serie / Corpo libero"}, {"num": "03", "name": "Distensioni a terra", "detail": "3 serie / Kettlebell"}, {"num": "04", "name": "Squat con kettlebell", "detail": "3 serie / Kettlebell"}]}, "knee": {"quote": "\"Mi fa male il ginocchio, evita il lavoro a terra\"", "chips": [{"text": "Delicato sulle ginocchia", "tone": "orange"}, {"text": "Niente lavoro a terra", "tone": "orange"}, {"text": "Solo esercizi in piedi", "tone": "green"}], "activeDayIndex": 0, "day": "Lunedì", "kind": "Forza", "kindClass": "strength", "meta": "35 MIN / 4 ESERCIZI / 14 SERIE", "summary": "Elimina i piegamenti profondi del ginocchio e gli esercizi a terra per tutta la settimana, spostando il lavoro di forza su tirate, spinte, cerniere d'anca e trasporti in piedi.", "moves": [{"num": "00", "name": "Riscaldamento 5 min", "detail": "Solo in piedi / 6 esercizi"}, {"num": "01", "name": "Rematore con kettlebell", "detail": "4 serie / Kettlebell"}, {"num": "02", "name": "Spinte sopra la testa in piedi", "detail": "4 serie / Kettlebell"}, {"num": "03", "name": "Stacco rumeno", "detail": "3 serie / Kettlebell"}, {"num": "04", "name": "Trasporto a una mano", "detail": "3 serie / Kettlebell"}]}, "kettlebell": {"quote": "\"Questa settimana ho solo un kettlebell\"", "chips": [{"text": "Solo kettlebell", "tone": "amber"}, {"text": "Corpo libero ammesso", "tone": "green"}, {"text": "Altra attrezzatura esclusa", "tone": ""}], "activeDayIndex": 3, "day": "Giovedì", "kind": "Forza", "kindClass": "strength", "meta": "35 MIN / 4 ESERCIZI / 14 SERIE", "summary": "Limita ogni allenamento della settimana a un solo kettlebell e al corpo libero, tenendo fuori dal piano manubri, panche, rack e macchine da palestra.", "moves": [{"num": "00", "name": "Riscaldamento 5 min", "detail": "Corpo libero / 6 esercizi"}, {"num": "01", "name": "Swing con kettlebell", "detail": "4 serie / Kettlebell"}, {"num": "02", "name": "Goblet squat", "detail": "4 serie / Kettlebell"}, {"num": "03", "name": "Rematore a un braccio con kettlebell", "detail": "3 serie / Kettlebell"}, {"num": "04", "name": "Halo con kettlebell", "detail": "3 serie / Kettlebell"}]}, "quiet": {"quote": "\"HIIT silenzioso, ho i vicini al piano di sopra\"", "chips": [{"text": "Basso impatto", "tone": "orange"}, {"text": "Senza salti", "tone": "orange"}, {"text": "Adatto all'appartamento", "tone": "green"}], "activeDayIndex": 1, "day": "Martedì", "kind": "HIIT", "kindClass": "hiit", "meta": "20 MIN / 40S LAVORO, 20S RECUPERO", "summary": "Sostituisce salti, burpee e skip alti con intervalli silenziosi e a impatto zero, così puoi allenarti intensamente in appartamento senza far tremare il pavimento.", "moves": [{"num": "00", "name": "Riscaldamento 4 min", "detail": "Basso impatto / 5 esercizi"}, {"num": "01", "name": "Swing con kettlebell", "detail": "40s lavoro / Kettlebell"}, {"num": "02", "name": "Shadow boxing", "detail": "40s lavoro / Corpo libero"}, {"num": "03", "name": "Squat a tempo controllato", "detail": "40s lavoro / Corpo libero"}, {"num": "04", "name": "Plank con tocco alle spalle", "detail": "40s lavoro / Corpo libero"}]}};
+      var tabs = Array.prototype.slice.call(document.querySelectorAll(".note-tab"));
+      var panel = document.getElementById("board-panel");
+      var content = document.getElementById("board-content");
+      var quoteEl = document.getElementById("scenario-quote");
+      var chipsEl = document.getElementById("scenario-chips");
+      var summaryEl = document.getElementById("scenario-summary");
+      var dayEl = document.getElementById("session-day");
+      var kindEl = document.getElementById("session-kind");
+      var metaEl = document.getElementById("session-meta");
+      var listEl = document.getElementById("move-list");
+      var tiles = Array.prototype.slice.call(document.querySelectorAll("#week-strip .day-tile"));
+
+      function renderScenario(key, tabId) {
+        var d = scenarios[key];
+        if (!d) return;
+        tabs.forEach(function (t) {
+          t.setAttribute("aria-selected", t.getAttribute("data-scenario") === key ? "true" : "false");
+        });
+        panel.setAttribute("aria-labelledby", tabId);
+        content.classList.add("is-swapping");
+        window.setTimeout(function () {
+          quoteEl.textContent = d.quote;
+          summaryEl.textContent = d.summary;
+          dayEl.textContent = d.day;
+          kindEl.textContent = d.kind;
+          kindEl.className = "session-kind session-kind--" + d.kindClass;
+          metaEl.textContent = d.meta;
+          chipsEl.innerHTML = "";
+          d.chips.forEach(function (c) {
+            var s = document.createElement("span");
+            s.className = c.tone ? "chip chip--" + c.tone : "chip";
+            s.textContent = c.text;
+            chipsEl.appendChild(s);
+          });
+          tiles.forEach(function (tile, idx) {
+            tile.classList.toggle("day-tile--active", idx === d.activeDayIndex);
+          });
+          listEl.innerHTML = "";
+          d.moves.forEach(function (m) {
+            var li = document.createElement("li");
+            li.className = "move-row";
+            var num = document.createElement("span");
+            num.className = "move-num";
+            num.textContent = m.num;
+            var w = document.createElement("div");
+            var n = document.createElement("p");
+            n.className = "move-name";
+            n.textContent = m.name;
+            var dt = document.createElement("span");
+            dt.className = "move-detail";
+            dt.textContent = m.detail;
+            w.appendChild(n);
+            w.appendChild(dt);
+            li.appendChild(num);
+            li.appendChild(w);
+            listEl.appendChild(li);
+          });
+          content.classList.remove("is-swapping");
+        }, 70);
+      }
+
+      tabs.forEach(function (tab, idx) {
+        tab.addEventListener("click", function () { renderScenario(tab.getAttribute("data-scenario"), tab.id); });
+        tab.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            var next = e.key === "ArrowRight" ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+            tabs[next].focus();
+            renderScenario(tabs[next].getAttribute("data-scenario"), tabs[next].id);
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
