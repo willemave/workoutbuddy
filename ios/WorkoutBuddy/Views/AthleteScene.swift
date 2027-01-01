@@ -48,10 +48,11 @@ extension AthleteScene: UIViewRepresentable {}
     let mirrored: Bool
     let orbit: Double
     let aspect: Double
+    var avatar: AthleteAvatar = .male
 
     #if canImport(UIKit)
     @Environment(AppModel.self) private var model
-    func makeCoordinator() -> Studio { Studio(override: model.content?.athlete(for: motion)) }
+    func makeCoordinator() -> Studio { Studio(override: model.content?.athlete(for: motion, avatar: avatar), avatar: avatar) }
 
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView(frame: .zero)
@@ -68,6 +69,7 @@ extension AthleteScene: UIViewRepresentable {}
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
+        context.coordinator.syncAvatar(avatar, override: model.content?.athlete(for: motion, avatar: avatar))
         context.coordinator.update(self)
         view.setNeedsDisplay()
     }
@@ -104,17 +106,30 @@ extension AthleteScene: UIViewRepresentable {}
         private var band: LegBandNodes?
         private var marks = [SCNNode]()
         private var surface = ExerciseMotion.Surface.floor
-        private static let mesh = Task.detached(priority: .userInitiated) { () -> AthleteMesh? in
-            do {
-                guard let url = Bundle.main.url(forResource: "Athlete", withExtension: "bin") else {
-                    assertionFailure("Athlete missing")
+        private var currentAvatar: AthleteAvatar?
+        private var meshTask: Task<Void, Never>?
+        private static var meshCache: [AthleteAvatar: Task<AthleteMesh?, Never>] = [:]
+
+        static func preload(_ avatar: AthleteAvatar) {
+            _ = mesh(for: avatar)
+        }
+
+        private static func mesh(for avatar: AthleteAvatar) -> Task<AthleteMesh?, Never> {
+            if let existing = meshCache[avatar] { return existing }
+            let task = Task.detached(priority: .userInitiated) { () -> AthleteMesh? in
+                do {
+                    guard let url = Bundle.main.url(forResource: avatar.resourceName, withExtension: "bin") else {
+                        assertionFailure("\(avatar.resourceName) missing")
+                        return nil
+                    }
+                    return try AthleteMesh(data: Data(contentsOf: url))
+                } catch {
+                    assertionFailure("Invalid skinned athlete \(avatar.resourceName): \(error)")
                     return nil
                 }
-                return try AthleteMesh(data: Data(contentsOf: url))
-            } catch {
-                assertionFailure("Invalid skinned athlete: \(error)")
-                return nil
             }
+            meshCache[avatar] = task
+            return task
         }
 
         private func attach(_ mesh: AthleteMesh) {
@@ -125,7 +140,26 @@ extension AthleteScene: UIViewRepresentable {}
             if let view { view.setNeedsDisplay(view.bounds) }
         }
 
-        init(override: AthleteMesh?) {
+        func syncAvatar(_ avatar: AthleteAvatar, override: AthleteMesh?) {
+            guard currentAvatar != avatar else { return }
+            loadMesh(avatar: avatar, override: override)
+        }
+
+        private func loadMesh(avatar: AthleteAvatar, override: AthleteMesh?) {
+            meshTask?.cancel()
+            currentAvatar = avatar
+            if let override {
+                attach(override)
+                return
+            }
+            let loader = Self.mesh(for: avatar)
+            meshTask = Task { [weak self] in
+                guard let mesh = await loader.value, !Task.isCancelled, self?.currentAvatar == avatar else { return }
+                self?.attach(mesh)
+            }
+        }
+
+        init(override: AthleteMesh?, avatar: AthleteAvatar = .male) {
             let root = scene.rootNode
             camera.camera = SCNCamera()
             camera.camera?.projectionDirection = .vertical
@@ -133,13 +167,7 @@ extension AthleteScene: UIViewRepresentable {}
             root.addChildNode(camera)
             root.addChildNode(body)
             joints.forEach(root.addChildNode)
-            if let override {
-                attach(override)
-            } else {
-                Task { [weak self] in
-                    if let mesh = await Self.mesh.value { self?.attach(mesh) }
-                }
-            }
+            loadMesh(avatar: avatar, override: override)
             @discardableResult
             func light(_ type: SCNLight.LightType, _ position: Point, _ temperature: CGFloat, _ intensity: CGFloat) -> SCNLight {
                 let node = SCNNode()

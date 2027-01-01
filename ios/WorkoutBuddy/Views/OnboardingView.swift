@@ -92,7 +92,7 @@ struct WelcomeStepView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    StepHeader(leading: "WorkoutBuddy", trailing: "01 / 03")
+                    StepHeader(leading: "WorkoutBuddy", trailing: "01 / 04")
                     VStack(alignment: .leading, spacing: 0) {
                         TwoLineTitle(LocalizedStringResource("Fun\nworkouts", comment: "Welcome title. The line break splits the two lines; line 2 is orange."), accent: Theme.orange)
                         Text("Made for you every day from your gear, schedule and preferences.")
@@ -151,7 +151,7 @@ enum SafetyNotice {
 struct GearStepView: View {
     @Binding var draft: TrainingPreferences
     var leading: LocalizedStringKey = "First run"
-    var trailing: LocalizedStringKey = "02 / 03"
+    var trailing: LocalizedStringKey = "02 / 04"
     var ctaTitle: LocalizedStringKey = "Next"
     var ctaEnabled = true
     let onContinue: () -> Void
@@ -200,12 +200,138 @@ struct GearStepView: View {
     }
 }
 
-// MARK: - 03 Week
+// MARK: - 03 Athlete
+
+struct AthleteStepView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.stageScale) private var stageScale
+    @Environment(\.isShortScreen) private var isShortScreen
+    @Binding var selection: AthleteAvatar
+    var leading: LocalizedStringKey = "First run"
+    var trailing: LocalizedStringKey = "03 / 04"
+    var ctaTitle: LocalizedStringKey = "Next"
+    var ctaIdentifier = "onboardingNext"
+    var onBack: (() -> Void)? = nil
+    let onContinue: () -> Void
+
+    @State private var start: ContinuousClock.Instant?
+    @State private var angle = 0.0
+    @State private var drag = 0.0
+
+    private var previewMotion: ExerciseMotion? {
+        model.motions["bodyweight-squat"] ?? model.motions.values.first
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    StepHeader(leading: leading, trailing: trailing, onBack: onBack)
+                    TwoLineTitle(LocalizedStringResource("Choose your\ndemo athlete", comment: "Setup title. The line break splits the two lines."))
+                        .padding(.top, 18).padding(.bottom, 14)
+                    previewStage
+                    avatarOptions.padding(.top, 14)
+                    Mono("Same workouts either way. You can switch anytime in Settings.", size: 9.5, bold: false, color: Theme.dim)
+                        .padding(.top, 12).padding(.bottom, 24)
+                }.padding(.horizontal, 22).readableWidth()
+            }
+            .clipped()
+            BottomCTA(title: ctaTitle, identifier: ctaIdentifier, action: onContinue)
+        }
+        .nightBoardScreen()
+        .sensoryFeedback(.selection, trigger: selection)
+        .onAppear {
+            for avatar in AthleteAvatar.allCases { AthleteScene.Studio.preload(avatar) }
+            if !reduceMotion && start == nil { start = .now }
+        }
+        .onDisappear { start = nil; drag = 0 }
+        .onChange(of: reduceMotion) { _, reduced in
+            start = reduced ? nil : .now
+        }
+    }
+
+    private var previewStage: some View {
+        let playing = !reduceMotion && scenePhase == .active
+        return TimelineView(.animation(minimumInterval: 1 / 60, paused: !playing)) { _ in
+            let playhead: ExerciseMotion.Playhead = {
+                guard playing, let motion = previewMotion, let start else { return (0, false) }
+                return motion.playhead(after: start.duration(to: .now) / .seconds(1), from: (0, false))
+            }()
+            ZStack {
+                Theme.stage
+                if let motion = previewMotion {
+                    let limit = ExerciseMotion.orbitLimit
+                    GeometryReader { proxy in
+                        AthleteScene(
+                            motion: motion,
+                            progress: playhead.progress,
+                            mirrored: playhead.mirrored,
+                            orbit: min(limit, max(-limit, angle + drag)),
+                            aspect: proxy.size.width / max(1, proxy.size.height),
+                            avatar: selection
+                        )
+                    }
+                    .transition(.identity)
+                }
+            }
+            .frame(height: (isShortScreen ? 220 : 280) * stageScale)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1))
+            .contentShape(Rectangle())
+            .gesture(HorizontalPanGesture(
+                onChanged: { translation, _ in drag = translation.x * 0.5 },
+                onEnded: { translation, _ in
+                    let limit = ExerciseMotion.orbitLimit
+                    angle = min(limit, max(-limit, angle + translation.x * 0.5))
+                    drag = 0
+                },
+                onCancelled: { drag = 0 }
+            ))
+            .accessibilityElement()
+            .accessibilityLabel(String(localized: "\(selection.localizedTitle) demo athlete preview"))
+            .accessibilityIdentifier("athletePreview")
+        }
+    }
+
+    private var avatarOptions: some View {
+        HStack(spacing: 10) {
+            ForEach(AthleteAvatar.allCases) { option in
+                let selected = option == selection
+                Button {
+                    selection = option
+                } label: {
+                    Text(option.localizedTitle)
+                        .textCase(.uppercase)
+                        .font(Theme.display(20))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .foregroundStyle(selected ? Theme.ink : Theme.dim)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: Theme.cardRadius).fill(Theme.paper)
+                            } else {
+                                RoundedRectangle(cornerRadius: Theme.cardRadius).fill(Theme.stage)
+                                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1.5))
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("athlete-\(option.rawValue)")
+            }
+        }
+    }
+}
+
+// MARK: - 04 Week
 
 struct WeekStepView: View {
     @Binding var draft: TrainingPreferences
     var leading: LocalizedStringKey = "First run"
-    var trailing: LocalizedStringKey = "03 / 03"
+    var trailing: LocalizedStringKey = "04 / 04"
     var ctaTitle: LocalizedStringKey = "Next"
     var ctaIdentifier = "onboardingNext"
     var ctaEnabled = true
@@ -387,6 +513,7 @@ struct OnboardingFlow: View {
     @State private var loaded = false
     @State private var saving = false
     var body: some View {
+        @Bindable var model = model
         Group {
             switch step {
             case 0:
@@ -395,13 +522,17 @@ struct OnboardingFlow: View {
                     step = 1
                 }
             case 1: GearStepView(draft: $draft) { step = 2 }
+            case 2:
+                AthleteStepView(selection: $model.athleteAvatar, onBack: { step = 1 }) {
+                    step = 3
+                }
             default:
                 WeekStepView(
                     draft: $draft,
                     ctaTitle: saving ? "Saving…" : "Go to today",
                     ctaIdentifier: "finishSetup",
                     ctaEnabled: !saving,
-                    onBack: { step = 1 },
+                    onBack: { step = 2 },
                     onContinue: finish
                 )
             }

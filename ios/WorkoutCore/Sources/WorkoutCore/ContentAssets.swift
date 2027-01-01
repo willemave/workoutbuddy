@@ -35,9 +35,10 @@ public struct ContentAssets: Sendable {
     public let athlete: AthleteMesh?
     public var changesPlanner: Bool { catalog != nil || search != nil || score != nil }
 
-    public func athlete(for motion: ExerciseMotion) -> AthleteMesh? {
+    public func athlete(for motion: ExerciseMotion, avatar: AthleteAvatar = .male) -> AthleteMesh? {
         // A legacy pack can also display the bundled warm-ups on their own rig.
-        athlete?.rigVersion == motion.rigVersion ? athlete : nil
+        guard avatar == .male else { return nil }
+        return athlete?.rigVersion == motion.rigVersion ? athlete : nil
     }
 
     // The MLX loader expects the exact projection names and shapes used in this build.

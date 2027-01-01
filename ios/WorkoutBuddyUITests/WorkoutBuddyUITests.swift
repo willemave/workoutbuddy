@@ -19,8 +19,8 @@ import XCTest
         return app
     }
 
-    /// First run: gear → week (Strength preset) → today.
-    private func completeSetup(_ app: XCUIApplication, adding gear: [String] = []) {
+    /// First run: gear → athlete → week (Strength preset) → today.
+    private func completeSetup(_ app: XCUIApplication, adding gear: [String] = [], avatar: String? = nil) {
         let start = app.buttons["welcomeStart"]
         XCTAssertTrue(start.waitForExistence(timeout: 15))
         start.tap()                                  // 01 welcome
@@ -36,12 +36,23 @@ import XCTest
             option.tap()
             XCTAssertTrue(app.buttons["\(item), have"].waitForExistence(timeout: 5))
         }
-        next.tap()                                   // 01 gear
+        next.tap()                                   // 02 gear → 03 athlete
+        let femaleButton = app.buttons["athlete-female"]
+        XCTAssertTrue(femaleButton.waitForExistence(timeout: 5), "Athlete step should follow Gear")
+        if let avatar {
+            let choice = app.buttons["athlete-\(avatar)"]
+            XCTAssertTrue(choice.waitForExistence(timeout: 5))
+            choice.tap()
+            XCTAssertTrue(choice.isSelected)
+        }
+        let athleteNext = app.buttons["onboardingNext"]
+        XCTAssertTrue(athleteNext.waitForExistence(timeout: 5))
+        athleteNext.tap()                            // 03 athlete → 04 week
         let monday = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Monday")).firstMatch
         XCTAssertTrue(monday.waitForExistence(timeout: 5), "Week step should show day rows")
         let finish = app.buttons["finishSetup"]
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
-        finish.tap()                                 // 02 week → today
+        finish.tap()                                 // 04 week → today
         XCTAssertTrue(app.buttons["openSettings"].waitForExistence(timeout: 10))
     }
 
@@ -1101,5 +1112,50 @@ import XCTest
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Guide unstarted workouts")).firstMatch.exists)
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["startWorkout"].waitForExistence(timeout: 5))
+    }
+
+    func testDemoAthleteOnboardingAndSettingsSwitchPreservesPlan() {
+        let app = launch(reset: true)
+        completeSetup(app, avatar: "female")
+
+        let titleButton = app.buttons["weeklyRoutineTitle"]
+        XCTAssertTrue(titleButton.waitForExistence(timeout: 20))
+        let originalTitle = titleButton.label
+
+        // Switch avatar in Settings and confirm the existing workout is untouched.
+        app.buttons["openSettings"].tap()
+        let settingsAthlete = app.buttons["settingsAthlete"]
+        XCTAssertTrue(settingsAthlete.waitForExistence(timeout: 5))
+        XCTAssertTrue(settingsAthlete.label.contains("Female"), settingsAthlete.label)
+        settingsAthlete.tap()
+
+        let female = app.buttons["athlete-female"]
+        let male = app.buttons["athlete-male"]
+        XCTAssertTrue(female.waitForExistence(timeout: 5))
+        XCTAssertTrue(female.isSelected)
+        XCTAssertTrue(app.otherElements["athletePreview"].exists)
+        capture(app, "SettingsAthleteFemale")
+
+        male.tap()
+        XCTAssertTrue(male.isSelected)
+        XCTAssertFalse(female.isSelected)
+        capture(app, "SettingsAthleteMale")
+
+        app.buttons["athleteDone"].tap()
+        XCTAssertTrue(settingsAthlete.waitForExistence(timeout: 5))
+        XCTAssertTrue(settingsAthlete.label.contains("Male"), settingsAthlete.label)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(titleButton.waitForExistence(timeout: 5))
+        XCTAssertEqual(titleButton.label, originalTitle, "Switching demo athlete must not alter planned workouts")
+
+        // Verify persistence across relaunch without affecting setup completion.
+        app.terminate()
+        let relaunched = launch(reset: false)
+        XCTAssertTrue(relaunched.buttons["openSettings"].waitForExistence(timeout: 15))
+        relaunched.buttons["openSettings"].tap()
+        let persisted = relaunched.buttons["settingsAthlete"]
+        XCTAssertTrue(persisted.waitForExistence(timeout: 5))
+        XCTAssertTrue(persisted.label.contains("Male"), persisted.label)
     }
 }

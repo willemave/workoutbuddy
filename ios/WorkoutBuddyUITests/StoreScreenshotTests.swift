@@ -26,6 +26,9 @@ import XCTest
         kettlebell.tap()
         app.buttons["onboardingNext"].tap()
 
+        XCTAssertTrue(app.buttons["athlete-male"].waitForExistence(timeout: 5))
+        app.buttons["onboardingNext"].tap()
+
         let finish = app.buttons["finishSetup"]
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
         capture(app, "\(language)-3-week")

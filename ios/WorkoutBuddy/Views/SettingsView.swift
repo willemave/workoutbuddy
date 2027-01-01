@@ -40,6 +40,13 @@ struct SettingsView: View {
                 Text("Changes update workouts you haven’t started.")
             }
             Section {
+                NavigationLink { AthleteEditorScreen() } label: {
+                    LabeledContent("Demo athlete", value: model.athleteAvatar.localizedTitle)
+                }.accessibilityIdentifier("settingsAthlete")
+            } header: { Text("Appearance") } footer: {
+                Text("Changes the 3D demonstration athlete without changing your workouts.")
+            }
+            Section {
                 ForEach(WarmupStyle.allCases) { style in
                     warmupChoiceRow(
                         title: style.localizedTitle,
@@ -375,6 +382,24 @@ struct GearEditorScreen: View {
         .toolbarBackground(Theme.ink, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .task { if !loaded { draft = model.preferences; loaded = true } }
+    }
+}
+
+struct AthleteEditorScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        @Bindable var model = model
+        AthleteStepView(
+            selection: $model.athleteAvatar,
+            leading: "Settings",
+            trailing: "Athlete",
+            ctaTitle: "Done",
+            ctaIdentifier: "athleteDone"
+        ) { dismiss() }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Theme.ink, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
     }
 }
 

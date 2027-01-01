@@ -4,7 +4,7 @@ import WorkoutCore
 
 /// Directional pan recognizer that fails immediately on vertical drags so enclosing ScrollViews
 /// always receive vertical scrolls — even when a touch starts directly on a playing 3D demo or scrubber.
-private struct HorizontalPanGesture: UIGestureRecognizerRepresentable {
+struct HorizontalPanGesture: UIGestureRecognizerRepresentable {
     let onChanged: (CGPoint, CGPoint) -> Void
     let onEnded: (CGPoint, CGPoint) -> Void
     let onCancelled: () -> Void
@@ -193,9 +193,11 @@ struct MotionStage: View {
             if active {
                 GeometryReader { proxy in
                     AthleteScene(motion: motion, progress: progress, mirrored: mirrored,
-                                 orbit: min(limit, max(-limit, angle + drag)), aspect: proxy.size.width / max(1, proxy.size.height))
+                                 orbit: min(limit, max(-limit, angle + drag)), aspect: proxy.size.width / max(1, proxy.size.height),
+                                 avatar: model.athleteAvatar)
                         .id(model.content?.digest)
                         .id(motion.rigVersion)
+                        .id(model.athleteAvatar)
                 }
                 .transition(.identity)
             }

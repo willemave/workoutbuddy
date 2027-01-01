@@ -1,5 +1,17 @@
 import Foundation
 
+/// Selectable 3D demonstration athlete sharing the WBAT v2 rig.
+public enum AthleteAvatar: String, CaseIterable, Codable, Sendable, Identifiable {
+    case male, female
+    public var id: String { rawValue }
+    public var resourceName: String {
+        switch self {
+        case .male: "Athlete"
+        case .female: "AthleteFemale"
+        }
+    }
+}
+
 /// Packed little-endian arrays shared by SceneKit and offline verification.
 public struct AthleteMesh: Sendable {
     public let vertices, normals, colors, weights, bones, indices: Data

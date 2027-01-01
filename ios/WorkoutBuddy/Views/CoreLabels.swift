@@ -14,6 +14,15 @@ extension WorkoutKind {
     }
 }
 
+extension AthleteAvatar {
+    var localizedTitle: String {
+        switch self {
+        case .male: String(localized: "Male", comment: "Demo athlete selection")
+        case .female: String(localized: "Female", comment: "Demo athlete selection")
+        }
+    }
+}
+
 extension WarmupStyle {
     var localizedTitle: String {
         switch self {

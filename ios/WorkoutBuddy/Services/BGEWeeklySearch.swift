@@ -293,6 +293,28 @@ actor BGEWeeklyCatalog {
         return Array(eligible.sorted().prefix(limit))
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    private func lexicalRankedScores(_ query: String, titles: [String]) -> [(index: Int, score: Double)] {
+        let needle = query.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let queryTokens = Set(needle.split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        var scores = [Double](repeating: 0, count: titles.count)
+        for (i, rawTitle) in titles.enumerated() {
+            let hay = rawTitle.lowercased()
+            if hay == needle {
+                scores[i] = 1.0
+            } else if !needle.isEmpty && hay.contains(needle) {
+                scores[i] = 0.85
+            } else if !queryTokens.isEmpty {
+                let hayTokens = Set(hay.split { !$0.isLetter && !$0.isNumber }.map(String.init))
+                let overlap = queryTokens.intersection(hayTokens).count
+                scores[i] = overlap > 0 ? 0.8 * Double(overlap) / Double(queryTokens.count) : 0
+            }
+        }
+        return scores.indices.sorted { scores[$0] == scores[$1] ? $0 < $1 : scores[$0] > scores[$1] }
+            .map { ($0, scores[$0]) }
+    }
+    #endif
+
     func candidates(query: String, day: SearchDay, limit: Int, weekSeed: String,
                     version: String, available: Set<String>?, demoIDs: Set<String>,
                     rules: [String: GenerationRule],
@@ -300,12 +322,36 @@ actor BGEWeeklyCatalog {
                     excluded: Set<String> = [],
                     hiitWorkSeconds: Int = TrainingPreferences.defaultHIITWorkSeconds,
                     hiitRestSeconds: Int = TrainingPreferences.defaultHIITRestSeconds) async throws -> WeeklyCorpusCandidates {
+        let tables: CatalogTables
+        let er: [(index: Int, score: Double)]
+        let sr: [(index: Int, score: Double)]
+        #if DEBUG && targetEnvironment(simulator)
+        let usesOfflineUIFixture = ProcessInfo.processInfo.arguments.contains("--uitesting")
+            && bgeModelDirectory == nil
+            && !FileManager.default.fileExists(atPath: root.appending(path: "WorkoutBGE.mlmodelc").path)
+        if usesOfflineUIFixture {
+            tables = try loadTables(version: version)
+            if let available, available != tables.ids { throw AssetError.invalid("Installed exercises differ from BGE index") }
+            er = lexicalRankedScores(query, titles: tables.exercises.map(\.title))
+            sr = lexicalRankedScores(query, titles: tables.sources.map(\.title))
+        } else {
+            let db = try await load(version: version)
+            tables = db.tables
+            if let available, available != tables.ids { throw AssetError.invalid("Installed exercises differ from BGE index") }
+            let vector = try embedding(query, in: db)
+            try Task.checkCancellation()
+            er = rankedScores(vector, vectors: tables.exerciseVectors)
+            sr = rankedScores(vector, vectors: tables.sourceVectors)
+        }
+        #else
         let db = try await load(version: version)
-        if let available, available != db.ids { throw AssetError.invalid("Installed exercises differ from BGE index") }
+        tables = db.tables
+        if let available, available != tables.ids { throw AssetError.invalid("Installed exercises differ from BGE index") }
         let vector = try embedding(query, in: db)
         try Task.checkCancellation()
-        lazy var er = rankedScores(vector, vectors: db.exerciseVectors)
-        lazy var sr = rankedScores(vector, vectors: db.sourceVectors)
+        er = rankedScores(vector, vectors: tables.exerciseVectors)
+        sr = rankedScores(vector, vectors: tables.sourceVectors)
+        #endif
         func allowed(_ id: String) -> Bool { demoIDs.contains(id) && !excluded.contains(id) }
         func allowed(_ hit: WeeklyExerciseHit) -> Bool {
             guard allowed(hit.id), excluded.isDisjoint(with: hit.exclusionTags ?? []),
@@ -315,7 +361,7 @@ actor BGEWeeklyCatalog {
                 lowImpactOnly: lowImpactOnly, excludedTags: excluded)
         }
         lazy var direct = er.lazy.compactMap { row -> (WeeklyExerciseHit, Double)? in
-            let hit = db.exercises[row.index]
+            let hit = tables.exercises[row.index]
             guard hit.id != "workout-instruction" && hit.id != "non-exercise-noise", allowed(hit) else { return nil }
             return (hit, row.score)
         }
@@ -333,16 +379,16 @@ actor BGEWeeklyCatalog {
             }
         } else {
             let allowedGear = (equipment ?? []).union(["Bodyweight"])
-            let traits = traits(for: rules, in: db.tables)
+            let traits = traits(for: rules, in: tables)
             // Reserve the first results for the requested lift before the per-day cap.
             // Eligibility below is identical for preferred cards and fallbacks.
             var ranked = sr
             if let priority = day.priority {
-                ranked = sr.filter { db.sources[$0.index].priority == priority }
-                       + sr.filter { db.sources[$0.index].priority != priority }
+                ranked = sr.filter { tables.sources[$0.index].priority == priority }
+                       + sr.filter { tables.sources[$0.index].priority != priority }
             }
             for row in ranked {
-                let source = db.sources[row.index]
+                let source = tables.sources[row.index]
                 guard let trait = traits[row.index],
                       source.programKind == nil || source.programKind == day.kind,
                       day.kind == .strength ? trait.strength : trait.hiit,
@@ -367,9 +413,9 @@ actor BGEWeeklyCatalog {
             var seen = Set(pool.map(\.id))
             var singles = 0
             for row in sr.prefix(24) {
-                let moves = db.sources[row.index].moves
+                let moves = tables.sources[row.index].moves
                 if let id = moves.first?.id, moves.allSatisfy({ $0.id == id }), seen.insert(id).inserted,
-                   let hit = db.exercisesByID[id], allowed(hit) {
+                   let hit = tables.exercisesByID[id], allowed(hit) {
                     pool.append(hit); singles += 1
                     if singles == 4 { break }
                 }

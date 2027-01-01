@@ -3,7 +3,13 @@ import CryptoKit
 import WorkoutCore
 
 @MainActor @Observable final class AppModel {
+    static let athleteAvatarDefaultsKey = "athleteAvatar"
     var preferences = TrainingPreferences()
+    var athleteAvatar: AthleteAvatar = AthleteAvatar(rawValue: UserDefaults.standard.string(forKey: AppModel.athleteAvatarDefaultsKey) ?? "") ?? .male {
+        didSet {
+            UserDefaults.standard.set(athleteAvatar.rawValue, forKey: Self.athleteAvatarDefaultsKey)
+        }
+    }
     var drafts: [WorkoutSession] = []
     var logs: [WorkoutLog] = []
     private var draftsByDay: [String: WorkoutSession] = [:]
@@ -163,7 +169,8 @@ import WorkoutCore
             #if DEBUG
             if testing, ProcessInfo.processInfo.arguments.contains("--reset-test-state") {
                 try? FileManager.default.removeItem(at: root)
-                for key in ["standaloneWorkSeconds", "standaloneRestSeconds", "standaloneRounds", "standalonePrepSeconds", "intervalSounds"] {
+                athleteAvatar = .male
+                for key in ["standaloneWorkSeconds", "standaloneRestSeconds", "standaloneRounds", "standalonePrepSeconds", "intervalSounds", Self.athleteAvatarDefaultsKey] {
                     UserDefaults.standard.removeObject(forKey: key)
                 }
             }
@@ -837,6 +844,8 @@ import WorkoutCore
         clearRebuildUndo()
         dailyWarmupOverrides.removeAll()
         standaloneWarmupCache.removeAll()
+        athleteAvatar = .male
+        UserDefaults.standard.removeObject(forKey: Self.athleteAvatarDefaultsKey)
         await cancelGeneration()
         rebuildState = RebuildState()
         do {
