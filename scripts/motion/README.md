@@ -7,6 +7,8 @@ uv venv --python 3.13 .cache/motion
 source .cache/motion/bin/activate
 uv pip install numpy==2.5.5 scipy==1.18.1 pillow==13.0.0 scikit-image==0.26.0 fast-simplification==0.2.0
 python scripts/motion/generate_athlete_mesh.py
+python scripts/motion/generate_athlete_mesh.py --female
+python scripts/motion/verify_athlete_mesh.py --mesh ios/WorkoutBuddy/Resources/AthleteFemale.bin
 python scripts/motion/verify_athlete_mesh.py --render-dir /tmp/athlete-review
 python scripts/motion/compile_motions.py --sheet /tmp/poses.png --ids glute-bridge plank burpee
 python -m unittest discover -s scripts/motion -p 'test*.py'
@@ -15,6 +17,8 @@ python scripts/pipeline/ingest_content.py scripts/pipeline/examples.json --dry-r
 ```
 
 The [compiler](compile_motions.py) first round-trips the 64 frozen [Build 8 definitions](reference/) through the Swift reader at their original 121 samples on each side. It builds the new tracks separately. Before replacing the pack, the [checker](check/main.swift) samples each track at least 241 times and at least 60 times per second. It checks limb lengths, joint rotations, skin stretch, elbow and knee folds, floor clearance and loop closure. Alternating clips must meet the opposite side at every landmark. The camera fit includes the skinned body, weights and supports at 11 orbit angles.
+
+The checker measures both athletes and uses the larger horizontal and vertical bounds at each camera angle. Add `--female` to render the second athlete on a review sheet.
 
 The [motion tests](test_flight.py) use the **bundled** pack. They check flight, pressure under the supports and exercise-specific actions. Run them after compiling. Check the normal app views too. A plausible trajectory can still teach the wrong variant.
 
@@ -62,7 +66,7 @@ Optional flags include --mirror, --surface floor|mat|bench and --prop none|pair|
 
 ## Binary contracts
 
-- Athlete.bin uses WBAT, little-endian UInt32 schema 2, vertex count and index count. Contiguous arrays store Float32 positions, normals and linear RGB (12-byte rows), Float32 weights, UInt16 bone indices and UInt16 triangle indices. The [generator](generate_athlete_mesh.py) converts sRGB once. [Mesh storage](mesh_binary.py) and [AthleteRig](../../ios/WorkoutCore/Sources/WorkoutCore/AthleteRig.swift) share 64 bind positions in metres, Y up and Z forward. The reader accepts old schema 1 meshes using the first 23 bones. Ship the new reader before distributing schema 2 meshes or tracks that require the new rig.
+- Athlete.bin and AthleteFemale.bin use WBAT, little-endian UInt32 schema 2, vertex count and index count. Contiguous arrays store Float32 positions, normals and linear RGB (12-byte rows), Float32 weights, UInt16 bone indices and UInt16 triangle indices. The [generator](generate_athlete_mesh.py) converts sRGB once. [Mesh storage](mesh_binary.py) and [AthleteRig](../../ios/WorkoutCore/Sources/WorkoutCore/AthleteRig.swift) share 69 bind positions in metres, Y up and Z forward. The reader accepts old schema 1 meshes using the first 23 bones. Ship the new reader before distributing schema 2 meshes or tracks that require the new rig.
 - MotionsPack.bin starts with WBMP, little-endian UInt32 version and padded JSON byte count, a four-byte-aligned index and one record per entry. The final 32 bytes are SHA-256 of all preceding bytes. Integrity checking alone cannot authenticate a download.
 
 Each sample has 76 Float32 values. They represent pelvis, chest, head, two sets of hip/knee/ankle/toe/shoulder/elbow/wrist/fingers/shoe axis/grip axis, weight, camera target and distance. Zero vectors denote absent optional axes and weight.

@@ -318,7 +318,22 @@ def compute_skinning_weights(
     return bones, weights.astype(np.float32)
 
 
-def generate_mesh() -> dict:
+def fit_female_kit(verts: np.ndarray, tags: np.ndarray) -> None:
+    # Keep the support surfaces at the back, shoulders, chest and thighs.
+    x, y, z = verts.T
+    side = np.abs(x)
+    shirt = (tags == "shirt") * smoothstep(1.28, 1.19, y)
+    waist = bell(y - 1.098, 0.112) * smoothstep(-0.075, -0.023, z)
+    x *= 1 - 0.17 * shirt * waist
+    neck = (tags == "neck") * smoothstep(1.515, 1.56, y)
+    x *= 1 - 0.15 * neck
+    z *= 1 - 0.12 * neck
+    arm = np.isin(tags, ("arm_neg", "arm_pos")) * bell(side - 0.389, 0.04)
+    y -= 0.115 * arm * (y - 1.45)
+    z *= 1 - 0.115 * arm
+
+
+def generate_mesh(female: bool = False) -> dict:
     """Assemble all crisp single-material shells into one unified skinned mesh."""
     print("Building sculpted shells (tee, collar, shorts, neck, head+face+hair, arms+hands, legs+socks+sneakers)...")
     shells: list[tuple[np.ndarray, np.ndarray, np.ndarray, str]] = [
@@ -326,7 +341,7 @@ def generate_mesh() -> dict:
         collar(),
         shorts(build_shorts_shell()),
         build_neck_shell(),
-        *build_head_and_face(),
+        *build_head_and_face(female),
         *build_arm_and_hand(-1.0),
         *build_arm_and_hand(+1.0),
         *build_leg_sock_shoe(-1.0),
@@ -356,6 +371,12 @@ def generate_mesh() -> dict:
     # Drape after binding so the cloth pattern, including the sleeve
     # seam, follows the same arm landmarks as the shirt is tailored.
     verts[tags == "shirt"] = drape(verts[tags == "shirt"])
+    if female:
+        fit_female_kit(verts, tags)
+        # Coral jersey with the same raglan panels and contrast piping.
+        kit = np.isin(tags, ("shirt", "collar"))
+        colors[kit, 2] += 0.25 * colors[kit, 0]
+        colors[kit, 1] *= 0.81
     # Bake the normals at the uncompressed standing depth.
     standing = verts.copy()
     standing[:, 2] -= 0.024 * np.sum(weights * np.isin(bones, (61, 66)), axis=1)
@@ -379,11 +400,14 @@ def main() -> None:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("ios/WorkoutBuddy/Resources/Athlete.bin"),
     )
+    parser.add_argument("--female", action="store_true")
     args = parser.parse_args()
+    if args.out is None:
+        name = "AthleteFemale.bin" if args.female else "Athlete.bin"
+        args.out = Path("ios/WorkoutBuddy/Resources") / name
 
-    mesh = generate_mesh()
+    mesh = generate_mesh(args.female)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     text = encode(mesh)
     args.out.write_bytes(text)

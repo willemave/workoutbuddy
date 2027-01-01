@@ -960,9 +960,10 @@ private func checkDumbbellTap(_ bind: [SIMD3<Float>], _ posed: [SIMD3<Float>], w
 }
 
 
-@Test func motionMeshContacts() throws {
+@Test(arguments: ["Athlete", "AthleteFemale"])
+func motionMeshContacts(resource: String) throws {
     let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    let url = directory.appending(path: "../../../WorkoutBuddy/Resources/Athlete.bin")
+    let url = directory.appending(path: "../../../WorkoutBuddy/Resources/\(resource).bin")
     let raw = try AthleteMesh(data: Data(contentsOf: url))
     let vertices = raw.vertices.withUnsafeBytes { buffer in
         stride(from: 0, to: buffer.count, by: 12).map { i in

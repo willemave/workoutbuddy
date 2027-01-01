@@ -56,7 +56,7 @@ def _front(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return depth
 
 
-def _face() -> MeshPart:
+def _face(female: bool) -> MeshPart:
     # Concentrate rings at the eyelids and lips, where the relief is millimetres.
     angle = np.linspace(-np.pi, np.pi, 94, endpoint=False)
     angle -= 0.60 * np.sin(angle)
@@ -72,10 +72,11 @@ def _face() -> MeshPart:
     x = np.abs(x)
     y = y - 1668
     visible = np.clip((z - 10) / 25, 0, 1)
-    jaw = np.clip((x * 0.62 - y - 73) / 17, 0, 1)
-    chin = np.clip((-y - 72) / 9, 0, 1)
-    stubble = 0.28 * np.maximum(jaw, chin) + 0.13 * bell(y + 52, 6) * bell(x, 24)
-    tint(colors, (0.29, 0.21, 0.18), visible * stubble)
+    if not female:
+        jaw = np.clip((x * 0.62 - y - 73) / 17, 0, 1)
+        chin = np.clip((-y - 72) / 9, 0, 1)
+        stubble = 0.28 * np.maximum(jaw, chin) + 0.13 * bell(y + 52, 6) * bell(x, 24)
+        tint(colors, (0.29, 0.21, 0.18), visible * stubble)
     tint(colors, (0.33, 0.16, 0.12), 0.14 * visible * bell(x - 14, 11) * bell(y + 50, 8))
     tint(colors, (0.89, 0.526, 0.401), 0.52 * visible * bell(x - 11, 11) * bell(y + 34, 5.6))
     tint(colors, (0.42, 0.21, 0.18), 0.22 * visible * bell(x - 31, 16) * bell(y + 7, 2.5))
@@ -91,7 +92,7 @@ def _face() -> MeshPart:
     return points, faces, colors, tag
 
 
-def _eye(side: float) -> tuple[MeshPart, MeshPart, MeshPart]:
+def _eye(side: float, female: bool) -> tuple[MeshPart, MeshPart, MeshPart]:
     # The 28 mm opening follows the socket. Corneal width is about 12 mm
     # (https://pmc.ncbi.nlm.nih.gov/articles/PMC13161299/).
     u = np.linspace(-0.981, 0.981, 35)[:, None]
@@ -124,6 +125,9 @@ def _eye(side: float) -> tuple[MeshPart, MeshPart, MeshPart]:
     x = 12.6 + 41 * u
     arch = 14.5 + 3.57 * np.sin(2.76 * u ** 1.4) - 2.8 * u ** 5
     radius = 0.32 + 2.57 * (1 - u ** 3) * (0.28 + np.sin(3.02 * u ** 0.63) * 0.92)
+    if female:
+        arch += 2 + 2.4 * bell(u - 0.69, 0.25)
+        radius *= 0.72
     y = arch + radius * np.sin(angle)
     z = _front(x, y) + radius * 0.68 * np.cos(angle)
     brow = _part(side * x, y, z, "hair")
@@ -151,8 +155,8 @@ def _ear(side: float) -> MeshPart:
     return rings
 
 
-def _hair() -> MeshPart:
-    a = np.linspace(-np.pi, np.pi, 184, endpoint=False)
+def _hair(female: bool) -> MeshPart:
+    a = np.linspace(-np.pi, np.pi, 148 if female else 184, endpoint=False)
     a -= 0.28 * np.sin(a)
     u = np.abs(a)
     hairline = PchipInterpolator(
@@ -179,6 +183,11 @@ def _hair() -> MeshPart:
     z = 0.5 * (front + back) + ((front - back) / 2 + 1.7 * sides) * np.cos(a)
     z += 26 * np.cos(a) * np.sin(a) ** 2 * np.maximum(np.cos(a), 0) * (1 - t)
     z += 10.8 * crest * volume * (1 - t) ** 2
+    if female:
+        # Pull the sides toward the crown and leave the nape clear of the neck.
+        x += 8 * t ** 3
+        y -= 13 * crest * np.sin(np.pi * t) ** 1.5 + 10 * t ** 2
+        z -= 11 * t ** 3 * crest
     x = np.vstack([0.85 * x[:1], x])
     y = np.vstack([hairline, y])
     z = np.vstack([0.85 * z[:1], z])
@@ -187,15 +196,35 @@ def _hair() -> MeshPart:
     strand = (0.14 + 0.34 * crest + (0.29 + 0.71 * crest) * sheen - 0.68 * part) * volume
     tint(hair[2][1 + len(a):-1], (0.34, 0.235, 0.174), strand.ravel())
     fade = 0.68 * (1 - crest) * bell(t, 0.32)
-    tint(hair[2][1 + len(a):-1], (0.66, 0.437, 0.305), fade.ravel())
+    if not female:
+        tint(hair[2][1 + len(a):-1], (0.66, 0.437, 0.305), fade.ravel())
     return hair
 
 
-def build_head_and_face() -> list[MeshPart]:
-    parts = [_face()]
+def _bun() -> MeshPart:
+    # Keep the knot high enough to clear the mat in supine poses.
+    a = np.linspace(-np.pi, np.pi, 48, endpoint=False)
+    t = np.linspace(-1.49, 1.49, 25)[:, None]
+    twist = 9 * a + 3 * t
+    radius = np.cos(t) * (1 + 0.055 * np.cos(twist))
+    knot = _part(47 * radius * np.sin(a), 82 + 32 * np.sin(t),
+                 -73 + 31 * radius * np.cos(a), "hair")
+    tint(knot[2][1:-1], (0.38, 0.24, 0.15), (0.22 + 0.2 * np.cos(twist)).ravel())
+    return knot
+
+
+def build_head_and_face(female: bool) -> list[MeshPart]:
+    parts = [_face(female)]
     for side in (-1, 1):
-        parts.extend([_ear(side), *_eye(side)])
-    parts.append(_hair())
+        parts.extend([_ear(side), *_eye(side, female)])
+    parts.append(_hair(female))
+    if female:
+        for points, _, _, _ in parts:
+            x, y, z = points.T
+            x *= 0.97 - 0.095 * bell(y - 1.59, 0.042)
+            y += 0.006 * bell(y - 1.557, 0.052)
+            z -= 0.004 * bell(y - 1.64, 0.026) * bell(z - 0.10, 0.019)
+        parts.append(_bun())
     return parts
 
 

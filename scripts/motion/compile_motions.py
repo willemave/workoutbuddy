@@ -84,7 +84,7 @@ def validate(tmp, args, library):
     subprocess.run(
         [
             *SWIFTC,
-            "-O",
+            "-O", "-D", "MOTION_CHECK",
             CORE / "ExerciseMotion.swift",
             CORE / "MotionSamples.swift",
             CORE / "MotionEquipment.swift",
@@ -100,10 +100,19 @@ def validate(tmp, args, library):
         check=True,
     )
     selection = ["--preview", *args.ids] if args.preview else []
-    subprocess.run([checker, tmp, *selection], check=True)
-    framing = json.loads((tmp / "framing.json").read_text())
+
+    def framing(*options: str) -> dict[str, list[list[float]]]:
+        subprocess.run([checker, tmp, *options, *selection], check=True)
+        return json.loads((tmp / "framing.json").read_text())
+
+    male = framing()
+    female = framing("--female")
     for key, clip in library.items():
-        clip["viewSlopes"] = framing[key]
+        # One camera per orbit must fit either silhouette.
+        clip["viewSlopes"] = [
+            [max(ax, bx), max(ay, by)]
+            for (ax, ay), (bx, by) in zip(male[key], female[key], strict=True)
+        ]
 
 
 def build_library(library: dict, drafts: list[Path]) -> None:
@@ -150,6 +159,7 @@ def main():
     parser.add_argument("--clip", action="append", type=Path, default=[])
     parser.add_argument("--output", type=Path, default=PACK)
     parser.add_argument("--sheet", type=Path)
+    parser.add_argument("--female", action="store_true", help="Render the female athlete on the review sheet")
     parser.add_argument("--ids", nargs="+")
     parser.add_argument("--preview", action="store_true",
                         help="Check and export only --ids to a scratch --output")
@@ -211,7 +221,8 @@ def main():
         encoded = encode(library.values())
         if args.sheet:
             pack.write_bytes(encoded)
-            subprocess.run([tmp / "check", tmp, "--sheet", args.sheet, *args.ids], check=True)
+            avatar = ["--female"] if args.female else []
+            subprocess.run([tmp / "check", tmp, *avatar, "--sheet", args.sheet, *args.ids], check=True)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
             dir=args.output.parent, delete=False

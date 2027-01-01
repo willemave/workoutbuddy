@@ -33,9 +33,11 @@ func landmarks(_ p: AthletePose) -> [AthletePose.Point] {
 
 let dir = URL(fileURLWithPath: CommandLine.arguments[1])
 let library = try ExerciseMotion.load(from: dir)
-let arguments = CommandLine.arguments.dropFirst(2)
+let female = CommandLine.arguments.dropFirst(2).first == "--female"
+let arguments = CommandLine.arguments.dropFirst(female ? 3 : 2)
+let resource = female ? "AthleteFemale" : "Athlete"
 let mesh = try AthleteMesh(
-  data: Data(contentsOf: URL(fileURLWithPath: "ios/WorkoutBuddy/Resources/Athlete.bin")))
+  data: Data(contentsOf: URL(fileURLWithPath: "ios/WorkoutBuddy/Resources/\(resource).bin")))
 #if MOTION_REVIEW
 if arguments.first == "--sheet", let path = arguments.dropFirst().first {
   try contactSheet(mesh, library, ids: arguments.dropFirst(2), output: URL(fileURLWithPath: path))

@@ -1,6 +1,7 @@
 import Foundation
 import simd
 
+#if !MOTION_CHECK
 /// Workout tracks in the current pack. Warm-up variants have separate playback rules.
 public struct WorkoutDemos: Sendable, Equatable {
     struct Track: Sendable, Equatable {
@@ -104,6 +105,7 @@ public struct WorkoutDemos: Sendable, Equatable {
         })
     }
 }
+#endif
 
 extension ExerciseMotion.Surface {
     public var chairBack: (center: SIMD3<Float>, size: SIMD3<Float>)? {
