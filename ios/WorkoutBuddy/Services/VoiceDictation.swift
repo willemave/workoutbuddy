@@ -52,10 +52,11 @@ import UIKit
             } catch {
                 problem = heard ? .interrupted : .notReady
             }
+            guard !Task.isCancelled else { return }
             silence?.cancel()
             interruption = nil
             microphone.stop()
-            state = Task.isCancelled ? .idle : problem.map(State.failed) ?? .idle
+            state = problem.map(State.failed) ?? .idle
             onFinish()
         }
     }
@@ -63,7 +64,7 @@ import UIKit
     /// Ends the take and keeps the words heard so far.
     func stop() {
         switch state {
-        case .preparing: take?.cancel()
+        case .preparing: cancel()
         case .listening:
             state = .finishing
             silence?.cancel()
@@ -72,10 +73,15 @@ import UIKit
         }
     }
 
-    /// Turns the microphone off at once, for a screen that is going away.
+    /// Turns the microphone off at once, for a screen that is going away or handing off to the keyboard.
     func cancel() {
         take?.cancel()
+        take = nil
+        silence?.cancel()
+        silence = nil
+        interruption = nil
         microphone.stop()
+        state = .idle
     }
 
     private func stopAfter(_ delay: Duration) {

@@ -571,6 +571,46 @@ import XCTest
         capture(app, "LibraryFiltered")
     }
 
+    func testLibraryKeyboardSearch() {
+        let app = launch(reset: true, spoken: ["dead bug"])
+        completeSetup(app)
+        app.buttons["openLibrary"].tap()
+
+        let field = app.textFields["librarySearch"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        capture(app, "LibraryKeyboardIdle")
+
+        field.tap()
+        field.typeText("kettlebell swing")
+        let swing = app.buttons["libraryResult-kettlebell-swing"]
+        XCTAssertTrue(swing.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Dead Bug,")).firstMatch.exists)
+        capture(app, "LibraryKeyboardFiltered")
+
+        let clear = app.buttons["librarySearch-clear"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 5))
+        clear.tap()
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
+        let anyResult = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "libraryResult-")).firstMatch
+        XCTAssertTrue(anyResult.waitForExistence(timeout: 5))
+
+        field.typeText("zzzznotamovement\n")
+        XCTAssertTrue(app.staticTexts["NO MATCHES"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        capture(app, "LibraryKeyboardNoMatches")
+
+        clear.tap()
+        field.tap()
+        speak(app, into: "librarySearch")
+        let deadBug = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Dead Bug,")).firstMatch
+        XCTAssertTrue(deadBug.waitForExistence(timeout: 5))
+        deadBug.tap()
+        XCTAssertTrue(app.buttons["motionStage"].waitForExistence(timeout: 5))
+        app.buttons["detailBack"].tap()
+        XCTAssertTrue(deadBug.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+    }
+
     func testInlineMotionAndSwap() throws {
         let app = XCUIApplication()
         app.launchArguments = Self.english + ["--uitesting", "--reset-test-state", "--coaching-test", "--motion-test", "--spoken", "dead bug"]

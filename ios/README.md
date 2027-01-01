@@ -195,8 +195,8 @@ local summaries, JSON export and data deletion.
 History is local and excluded from automatic cloud backup. Export it before
 switching devices.
 
-There are no text fields. `VoiceField` is the one control for Library search, notes and the standing
-preference. Gear is picked from the list. `VoiceDictation` runs one microphone take and `SpeechRecognition` turns it into text on the device
+Library search combines a standard keyboard text field with voice search via `VoiceField`; notes and the standing
+preference remain voice-only. Gear is picked from the list. `VoiceDictation` runs one microphone take and `SpeechRecognition` turns it into text on the device
 with `DictationTranscriber` and our own word hints. The simulator has no dictation model, so there it uses
 `SFSpeechRecognizer` with the Mac's microphone, or pass `--spoken "first phrase|second phrase"` to script each take.
 To try a first run in the simulator, launch with `--uitesting --reset-test-state`; it uses the test planner.

@@ -5,6 +5,7 @@ struct LibraryView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isSplitLayout) private var isSplitLayout
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private struct Search: Equatable {
         let text: String
         let demos: WorkoutDemos
@@ -37,30 +38,31 @@ struct LibraryView: View {
     @State private var hasMore = true
     @State private var loadingMore = false
     @State private var selectedID: String?
+    @FocusState private var searchFocused: Bool
 
     private var search: Search {
-        Search(text: query, demos: model.workoutDemos)
+        Search(text: query.trimmingCharacters(in: .whitespacesAndNewlines), demos: model.workoutDemos)
     }
 
     var body: some View {
         let request = search
-        let visible = resultsQuery == request ? results : []
         Group {
             if isSplitLayout {
                 StageSplit {
-                    list(request, visible: visible, inset: 0)
+                    list(request, inset: 0)
                 } trailing: {
                     // The first result shows until a row is tapped. While a new search runs, the last results keep the pane.
-                    if let exercise = selection(in: visible.isEmpty ? results : visible) {
+                    if let exercise = selection(in: results) {
                         ExerciseDetailView(exercise: exercise, embedded: true).id(exercise.id)
                     }
                 }
             } else {
-                list(request, visible: visible, inset: 22)
+                list(request, inset: 22)
             }
         }
         .nightBoardScreen()
         .toolbar(.hidden, for: .navigationBar)
+        .onDisappear { searchFocused = false }
         .task(id: request) {
             searching = true
             defer { if !Task.isCancelled { searching = false } }
@@ -82,12 +84,15 @@ struct LibraryView: View {
         exercises.first { $0.id == selectedID } ?? exercises.first
     }
 
-    private func list(_ request: Search, visible: [Exercise], inset: CGFloat) -> some View {
-        let selectedRowID = selection(in: visible)?.id
+    private func list(_ request: Search, inset: CGFloat) -> some View {
+        let selectedRowID = selection(in: results)?.id
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TopRule {
-                    Button { dismiss() } label: {
+                    Button {
+                        searchFocused = false
+                        dismiss()
+                    } label: {
                         Mono("← Back", size: 12)
                             .fixedSize(horizontal: true, vertical: false)
                             .frame(minWidth: 44, minHeight: 44, alignment: .leading)
@@ -113,14 +118,17 @@ struct LibraryView: View {
                 if results.isEmpty && !searching && resultsQuery == request {
                     VStack(alignment: .leading, spacing: 8) {
                         Display("No matches", size: 30, color: Theme.dim)
-                        Mono("Say another movement or piece of gear.", size: 11, bold: false, color: Theme.muted)
+                        Mono("Try another movement or piece of gear.", size: 11, bold: false, color: Theme.muted)
                     }
                     .padding(.top, 28)
                 } else {
                     LazyVStack(spacing: 0) {
-                        ForEach(visible) { exercise in
+                        ForEach(results) { exercise in
                             if isSplitLayout {
-                                Button { selectedID = exercise.id } label: { row(exercise, chevron: false) }
+                                Button {
+                                    searchFocused = false
+                                    selectedID = exercise.id
+                                } label: { row(exercise, chevron: false) }
                                     .buttonStyle(.plain)
                                     .modifier(RailSelection(selected: exercise.id == selectedRowID))
                                     .accessibilityLabel(([exercise.displayName] + exercise.displayEquipment).joined(separator: ", "))
@@ -165,6 +173,7 @@ struct LibraryView: View {
             .padding(.horizontal, inset)
             .readableWidth()
         }
+        .scrollDismissesKeyboard(.interactively)
         .clipped()
     }
 
@@ -193,12 +202,17 @@ struct LibraryView: View {
     }
 
     private var searchField: some View {
-        VoiceField(text: $query, example: String(localized: "Say a movement or equipment"), mode: .search(SpokenSearch.query),
+        VoiceField(text: $query, example: String(localized: "Search movements or gear"),
+                   mode: .search(SpokenSearch.query, focus: $searchFocused),
                    surface: .stage, identifier: "librarySearch")
             .padding(.leading, 14).padding([.trailing, .vertical], 10)
             .background(Theme.stage)
             .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1.5))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.cardRadius)
+                    .stroke(searchFocused ? Theme.paper : Theme.border, lineWidth: 1.5)
+            )
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: searchFocused)
     }
 }
 
