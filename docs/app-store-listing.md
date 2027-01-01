@@ -26,7 +26,7 @@ Fun workouts, made for you every day. Tell WorkoutBuddy what gear you have, whic
 
 Private by design. Fully local, no data leaves your device: planning and voice entry run on your iPhone or iPad, and there is no account.
 
-The first launch downloads the on-device AI (about 660 MB). Wi-Fi is used by default.
+The first launch downloads the on-device AI (about 700 MB). Wi-Fi is used by default.
 
 WorkoutBuddy is not medical advice. Check with a doctor before you start a new exercise program.
 
@@ -42,7 +42,7 @@ workout planner,home workout,strength,hiit,zone 2,dumbbell,kettlebell,interval t
 - Data collection: "No, we do not collect data from this app."
 
 ## Review notes
-WorkoutBuddy has no login. On first launch, tap Get started. The app downloads its on-device AI model (about 660 MB) while you pick gear and a weekly schedule. If the download is still running after setup, a progress screen shows until it finishes. Week planning then runs on the device. Library search and notes are filled by voice: tap the microphone button and speak. Speech is turned into text on the device. Wi-Fi is used by default; cellular can be allowed on the first screen.
+WorkoutBuddy has no login. On first launch, tap Get started. The app downloads its on-device AI models (about 700 MB) while you pick gear, a 3D demo athlete (male or female), and a weekly schedule. If the download is still running after setup, a progress screen shows until it finishes. Week planning then runs on the device. Library search and notes can be filled by voice: tap the microphone button and speak; speech is turned into text on the device. Non-English workout notes are translated on the device using Apple's Translation framework. Wi-Fi is used by default; cellular can be allowed on the first screen.
 
 ## Screenshots
 - iPhone 6.3" (uploaded): 1206 x 2622, resized from the 6.9" iPhone 17 Pro Max shots
