@@ -652,11 +652,16 @@ import XCTest
                                  "Today list rows should extend into Duo's trailing gutter while header stays clear")
             XCTAssertGreaterThan(startWorkout.frame.maxX, settings.frame.maxX + 40,
                                  "Today CTA should align with full-width Duo list rows")
-            // Scroll the list so rows pass under the pinned header boundary and stay clear of the status pillar.
+            // Verify the whole screen (header + list) scrolls together on Duo cover.
+            let initialSettingsY = settings.frame.minY
             let scroll = app.scrollViews.firstMatch
-            scroll.swipeUp()
+            let lower = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let upper = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            lower.press(forDuration: 0.05, thenDragTo: upper)
+            XCTAssertLessThan(settings.frame.minY, initialSettingsY - 20,
+                              "Header should scroll together with list items on Duo")
             capture(app, "GutterTodayScrolled")
-            scroll.swipeDown()
+            upper.press(forDuration: 0.05, thenDragTo: lower)
         }
 
         // Expand inline preview and capture to verify scrolling/preview in the Duo gutter.
@@ -676,7 +681,17 @@ import XCTest
             XCTAssertGreaterThan(libraryRow.frame.maxX, libraryMic.frame.maxX + 40,
                                  "Library rows should extend into Duo's trailing gutter while search stays clear")
         }
-        app.buttons["libraryBack"].tap()
+        let libraryBack = app.buttons["libraryBack"]
+        let initialBackY = libraryBack.frame.minY
+        let libraryScroll = app.scrollViews.firstMatch
+        let libLower = libraryScroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        let libUpper = libraryScroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        libLower.press(forDuration: 0.05, thenDragTo: libUpper)
+        XCTAssertLessThan(libraryBack.frame.minY, initialBackY - 20,
+                          "Library header should scroll together with list items")
+        libUpper.press(forDuration: 0.05, thenDragTo: libLower)
+        XCTAssertTrue(libraryBack.waitForExistence(timeout: 5))
+        libraryBack.tap()
 
         // Verify Journal list uses the gutter too.
         app.buttons["openJournal"].tap()

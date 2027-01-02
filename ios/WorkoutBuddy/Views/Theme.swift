@@ -406,57 +406,42 @@ private struct ViewportMeasureModifier: ViewModifier {
     }
 }
 
-/// On normal phones, iPad, and Accessibility text sizes, header and list scroll together as one column.
+/// Scrolls header and list together as one column on every device.
 /// On iPhone Duo's folded cover display, the header stays left of the top-right status/camera pillar
-/// while the scrollable list below it (and optional bottom CTA) extends into the trailing gutter,
-/// clipped cleanly beneath the header so scrolled rows never slide behind the camera or status icons.
+/// while the list items below it (and optional bottom CTA) extend into the trailing gutter.
 struct DuoListLayout<Header: View, ListContent: View, Footer: View>: View {
     @Environment(\.hasDuoTrailingGutter) private var hasDuoTrailingGutter
     @Environment(\.horizontalSafeArea) private var horizontalSafeArea
-    @Environment(\.dynamicTypeSize) private var typeSize
     let inset: CGFloat
     var scrollDismissesKeyboard = false
     @ViewBuilder let header: () -> Header
     @ViewBuilder let list: () -> ListContent
     @ViewBuilder let footer: () -> Footer
 
-    private var useGutter: Bool { hasDuoTrailingGutter && !typeSize.isAccessibilitySize }
+    private var trailingGutter: CGFloat {
+        hasDuoTrailingGutter ? horizontalSafeArea.trailing : 0
+    }
 
     var body: some View {
-        if useGutter {
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    header()
+                    VStack(alignment: .leading, spacing: 0) {
+                        header()
+                    }
+                    .padding(.trailing, trailingGutter)
+
+                    list()
                 }
                 .padding(.horizontal, inset)
                 .readableWidth()
-                .padding(.trailing, horizontalSafeArea.trailing)
+            }
+            .scrollDismissesKeyboard(scrollDismissesKeyboard ? .interactively : .automatic)
+            .clipped()
 
-                scrollColumn { list() }
-                footer()
-            }
-            .ignoresSafeArea(.container, edges: .trailing)
-        } else {
-            VStack(spacing: 0) {
-                scrollColumn {
-                    header()
-                    list()
-                }
-                footer()
-            }
+            footer()
         }
-    }
-
-    private func scrollColumn<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                content()
-            }
-            .padding(.horizontal, inset)
-            .readableWidth()
-        }
-        .scrollDismissesKeyboard(scrollDismissesKeyboard ? .interactively : .automatic)
-        .clipped()
+        .ignoresSafeArea(.container, edges: hasDuoTrailingGutter ? .trailing : [])
     }
 }
 
