@@ -318,6 +318,15 @@ private struct ViewportSizeKey: EnvironmentKey {
     static let defaultValue: CGSize = .zero
 }
 
+private struct HorizontalSafeArea: Equatable {
+    var leading: CGFloat = 0
+    var trailing: CGFloat = 0
+}
+
+private struct HorizontalSafeAreaKey: EnvironmentKey {
+    static let defaultValue = HorizontalSafeArea()
+}
+
 private struct StageScaleOverrideKey: EnvironmentKey {
     static let defaultValue: CGFloat? = nil
 }
@@ -331,9 +340,22 @@ extension EnvironmentValues {
         get { self[ViewportSizeKey.self] }
         set { self[ViewportSizeKey.self] = newValue }
     }
+    fileprivate var horizontalSafeArea: HorizontalSafeArea {
+        get { self[HorizontalSafeAreaKey.self] }
+        set { self[HorizontalSafeAreaKey.self] = newValue }
+    }
     /// Short screens such as iPhone Duo's cover display (678 pt) and iPhone SE.
     var isShortScreen: Bool {
         viewportSize.height > 0 && viewportSize.height < 700
+    }
+    /// iPhone Duo's folded cover display reserves an asymmetric trailing safe-area column (`~84 pt`)
+    /// for the top-right camera/status pillar; below the header, list items can safely use that gutter.
+    fileprivate var hasDuoTrailingGutter: Bool {
+        !isSplitLayout
+            && viewportSize.width > 0
+            && viewportSize.width < viewportSize.height
+            && horizontalSafeArea.trailing >= 44
+            && horizontalSafeArea.leading < 10
     }
     /// iPad-sized windows (iPad mini portrait is 744 pt wide; iPhone Duo's inner display is 699 pt).
     var isTabletWidth: Bool { viewportSize.width >= 740 }
@@ -362,14 +384,88 @@ private struct ReadableWidthModifier: ViewModifier {
 
 private struct ViewportMeasureModifier: ViewModifier {
     @State private var size: CGSize = .zero
+    @State private var horizontalSafeArea = HorizontalSafeArea()
     func body(content: Content) -> some View {
         content
             .environment(\.viewportSize, size)
+            .environment(\.horizontalSafeArea, horizontalSafeArea)
             .background {
                 Color.clear
-                    .ignoresSafeArea()
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                    .ignoresSafeArea()
             }
+            .background {
+                Color.clear
+                    .onGeometryChange(for: HorizontalSafeArea.self) {
+                        HorizontalSafeArea(leading: $0.safeAreaInsets.leading, trailing: $0.safeAreaInsets.trailing)
+                    } action: {
+                        horizontalSafeArea = $0
+                    }
+                    .ignoresSafeArea(.keyboard)
+            }
+    }
+}
+
+/// On normal phones, iPad, and Accessibility text sizes, header and list scroll together as one column.
+/// On iPhone Duo's folded cover display, the header stays left of the top-right status/camera pillar
+/// while the scrollable list below it (and optional bottom CTA) extends into the trailing gutter,
+/// clipped cleanly beneath the header so scrolled rows never slide behind the camera or status icons.
+struct DuoListLayout<Header: View, ListContent: View, Footer: View>: View {
+    @Environment(\.hasDuoTrailingGutter) private var hasDuoTrailingGutter
+    @Environment(\.horizontalSafeArea) private var horizontalSafeArea
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let inset: CGFloat
+    var scrollDismissesKeyboard = false
+    @ViewBuilder let header: () -> Header
+    @ViewBuilder let list: () -> ListContent
+    @ViewBuilder let footer: () -> Footer
+
+    private var useGutter: Bool { hasDuoTrailingGutter && !typeSize.isAccessibilitySize }
+
+    var body: some View {
+        if useGutter {
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    header()
+                }
+                .padding(.horizontal, inset)
+                .readableWidth()
+                .padding(.trailing, horizontalSafeArea.trailing)
+
+                scrollColumn { list() }
+                footer()
+            }
+            .ignoresSafeArea(.container, edges: .trailing)
+        } else {
+            VStack(spacing: 0) {
+                scrollColumn {
+                    header()
+                    list()
+                }
+                footer()
+            }
+        }
+    }
+
+    private func scrollColumn<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                content()
+            }
+            .padding(.horizontal, inset)
+            .readableWidth()
+        }
+        .scrollDismissesKeyboard(scrollDismissesKeyboard ? .interactively : .automatic)
+        .clipped()
+    }
+}
+
+extension DuoListLayout where Footer == EmptyView {
+    init(inset: CGFloat, scrollDismissesKeyboard: Bool = false,
+         @ViewBuilder header: @escaping () -> Header,
+         @ViewBuilder list: @escaping () -> ListContent) {
+        self.init(inset: inset, scrollDismissesKeyboard: scrollDismissesKeyboard,
+                  header: header, list: list) { EmptyView() }
     }
 }
 

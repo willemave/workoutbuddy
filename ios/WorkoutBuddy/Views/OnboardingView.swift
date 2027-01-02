@@ -157,18 +157,15 @@ struct GearStepView: View {
     let onContinue: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    StepHeader(leading: leading, trailing: trailing)
-                    TwoLineTitle(LocalizedStringResource("What gear\ndo you have?", comment: "Setup title. The line break splits the two lines."))
-                        .padding(.top, 18).padding(.bottom, 12)
-                    VStack(spacing: 0) {
-                        ForEach(EquipmentParser.options, id: \.self) { option in gearRow(option) }
-                    }.padding(.bottom, 24)
-                }.padding(.horizontal, 22).readableWidth()
-            }
-            .clipped()
+        DuoListLayout(inset: 22) {
+            StepHeader(leading: leading, trailing: trailing)
+            TwoLineTitle(LocalizedStringResource("What gear\ndo you have?", comment: "Setup title. The line break splits the two lines."))
+                .padding(.top, 18).padding(.bottom, 12)
+        } list: {
+            VStack(spacing: 0) {
+                ForEach(EquipmentParser.options, id: \.self) { option in gearRow(option) }
+            }.padding(.bottom, 24)
+        } footer: {
             BottomCTA(title: ctaTitle, enabled: ctaEnabled, identifier: "onboardingNext") {
                 draft.equipment.insert("Bodyweight")
                 onContinue()

@@ -104,21 +104,16 @@ struct TodayView: View {
     }
 
     private func plan(inset: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    topBar.padding(.top, 8)
-                    weekStrip.padding(.top, isShortScreen ? 10 : 12)
-                    titleRow.padding(.top, isShortScreen ? 10 : 14)
-                    VStack(alignment: .leading, spacing: 0) {
-                        content
-                    }
-                    .padding(.bottom, 24)
-                }
-                .padding(.horizontal, inset)
-                .readableWidth()
+        DuoListLayout(inset: inset) {
+            topBar.padding(.top, 8)
+            weekStrip.padding(.top, isShortScreen ? 10 : 12)
+            titleRow.padding(.top, isShortScreen ? 10 : 14)
+        } list: {
+            VStack(alignment: .leading, spacing: 0) {
+                content
             }
-            .clipped()
+            .padding(.bottom, 24)
+        } footer: {
             cta(inset: inset)
         }
     }

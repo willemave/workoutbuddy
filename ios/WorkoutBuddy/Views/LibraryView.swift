@@ -86,95 +86,89 @@ struct LibraryView: View {
 
     private func list(_ request: Search, inset: CGFloat) -> some View {
         let selectedRowID = selection(in: results)?.id
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                TopRule {
-                    Button {
-                        searchFocused = false
-                        dismiss()
-                    } label: {
-                        Mono("← Back", size: 12)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Back")
-                    .accessibilityIdentifier("libraryBack")
-                } trailing: {
-                    Mono("\(request.demos.count.formatted()) 3D demos", size: 11)
-                        .accessibilityIdentifier("libraryDemoCount")
+        return DuoListLayout(inset: inset, scrollDismissesKeyboard: true) {
+            TopRule {
+                Button {
+                    searchFocused = false
+                    dismiss()
+                } label: {
+                    Mono("← Back", size: 12)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
-                .padding(.top, 8)
-
-                Display("Library", size: 52)
-                    .padding(.top, 14)
-
-                searchField
-                    .padding(.top, 14)
-
-                Rectangle().fill(Theme.rule).frame(height: 3).padding(.top, 16)
-
-                if results.isEmpty && !searching && resultsQuery == request {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Display("No matches", size: 30, color: Theme.dim)
-                        Mono("Try another movement or piece of gear.", size: 11, bold: false, color: Theme.muted)
-                    }
-                    .padding(.top, 28)
-                } else {
-                    LazyVStack(spacing: 0) {
-                        ForEach(results) { exercise in
-                            if isSplitLayout {
-                                Button {
-                                    searchFocused = false
-                                    selectedID = exercise.id
-                                } label: { row(exercise, chevron: false) }
-                                    .buttonStyle(.plain)
-                                    .modifier(RailSelection(selected: exercise.id == selectedRowID))
-                                    .accessibilityLabel(([exercise.displayName] + exercise.displayEquipment).joined(separator: ", "))
-                                    .accessibilityValue("3D demo")
-                                    .accessibilityIdentifier("libraryResult-\(exercise.id)")
-                            } else {
-                                NavigationLink { ExerciseDetailView(exercise: exercise) } label: { row(exercise, chevron: true) }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel(([exercise.displayName] + exercise.displayEquipment).joined(separator: ", "))
-                                    .accessibilityValue("3D demo")
-                                    .accessibilityIdentifier("libraryResult-\(exercise.id)")
-                            }
-                        }
-                        if hasMore, !results.isEmpty, resultsQuery == request, !searching {
-                            Button {
-                                let offset = results.count
-                                loadingMore = true
-                                Task {
-                                    defer { loadingMore = false }
-                                    do {
-                                        let more = try await request.results(in: model.catalog, offset: offset)
-                                        guard search == request, resultsQuery == request, results.count == offset else { return }
-                                        results += more; hasMore = more.count == Search.pageSize
-                                    } catch {
-                                        if search == request { model.error = error.userMessage }
-                                    }
-                                }
-                            } label: {
-                                Mono(loadingMore ? "Loading…" : "Load more exercises", size: 11, color: Theme.paper)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1.5))
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(loadingMore)
-                            .padding(.top, 16)
-                        }
-                    }
-                    .padding(.bottom, 28)
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Back")
+                .accessibilityIdentifier("libraryBack")
+            } trailing: {
+                Mono("\(request.demos.count.formatted()) 3D demos", size: 11)
+                    .accessibilityIdentifier("libraryDemoCount")
             }
-            .padding(.horizontal, inset)
-            .readableWidth()
+            .padding(.top, 8)
+
+            Display("Library", size: 52)
+                .padding(.top, 14)
+
+            searchField
+                .padding(.top, 14)
+        } list: {
+            Rectangle().fill(Theme.rule).frame(height: 3).padding(.top, 16)
+
+            if results.isEmpty && !searching && resultsQuery == request {
+                VStack(alignment: .leading, spacing: 8) {
+                    Display("No matches", size: 30, color: Theme.dim)
+                    Mono("Try another movement or piece of gear.", size: 11, bold: false, color: Theme.muted)
+                }
+                .padding(.top, 28)
+            } else {
+                LazyVStack(spacing: 0) {
+                    ForEach(results) { exercise in
+                        if isSplitLayout {
+                            Button {
+                                searchFocused = false
+                                selectedID = exercise.id
+                            } label: { row(exercise, chevron: false) }
+                                .buttonStyle(.plain)
+                                .modifier(RailSelection(selected: exercise.id == selectedRowID))
+                                .accessibilityLabel(([exercise.displayName] + exercise.displayEquipment).joined(separator: ", "))
+                                .accessibilityValue("3D demo")
+                                .accessibilityIdentifier("libraryResult-\(exercise.id)")
+                        } else {
+                            NavigationLink { ExerciseDetailView(exercise: exercise) } label: { row(exercise, chevron: true) }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(([exercise.displayName] + exercise.displayEquipment).joined(separator: ", "))
+                                .accessibilityValue("3D demo")
+                                .accessibilityIdentifier("libraryResult-\(exercise.id)")
+                        }
+                    }
+                    if hasMore, !results.isEmpty, resultsQuery == request, !searching {
+                        Button {
+                            let offset = results.count
+                            loadingMore = true
+                            Task {
+                                defer { loadingMore = false }
+                                do {
+                                    let more = try await request.results(in: model.catalog, offset: offset)
+                                    guard search == request, resultsQuery == request, results.count == offset else { return }
+                                    results += more; hasMore = more.count == Search.pageSize
+                                } catch {
+                                    if search == request { model.error = error.userMessage }
+                                }
+                            }
+                        } label: {
+                            Mono(loadingMore ? "Loading…" : "Load more exercises", size: 11, color: Theme.paper)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1.5))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(loadingMore)
+                        .padding(.top, 16)
+                    }
+                }
+                .padding(.bottom, 28)
+            }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .clipped()
     }
 
     private func row(_ exercise: Exercise, chevron: Bool) -> some View {

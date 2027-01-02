@@ -14,41 +14,36 @@ struct JournalView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                TopRule {
-                    Button { dismiss() } label: {
-                        Mono("← Back", size: 12)
-                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                } trailing: {
-                    Mono("\(model.logs.count) sessions", size: 11, color: Theme.dim)
-                }
-                .padding(.top, 8)
-
-                Display("Journal", size: 52)
-                    .padding(.top, 14)
-
-                weekStrip.padding(.top, 14)
-                weekTotals.padding(.top, 14)
-
-                Rectangle().fill(Theme.rule).frame(height: 3).padding(.top, 16)
-
-                if model.logs.isEmpty {
-                    emptyState.padding(.top, 28)
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(model.logs) { log in entryRow(log) }
-                    }
-                    .padding(.top, 4)
-                    .padding(.bottom, 28)
-                }
+        DuoListLayout(inset: 22) {
+            TopRule {
+                Button { dismiss() } label: {
+                    Mono("← Back", size: 12)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            } trailing: {
+                Mono("\(model.logs.count) sessions", size: 11, color: Theme.dim)
             }
-            .padding(.horizontal, 22)
-            .readableWidth()
+            .padding(.top, 8)
+
+            Display("Journal", size: 52)
+                .padding(.top, 14)
+
+            weekStrip.padding(.top, 14)
+            weekTotals.padding(.top, 14)
+        } list: {
+            Rectangle().fill(Theme.rule).frame(height: 3).padding(.top, 16)
+
+            if model.logs.isEmpty {
+                emptyState.padding(.top, 28)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(model.logs) { log in entryRow(log) }
+                }
+                .padding(.top, 4)
+                .padding(.bottom, 28)
+            }
         }
-        .clipped()
         .nightBoardScreen()
         .toolbar(.hidden, for: .navigationBar)
     }

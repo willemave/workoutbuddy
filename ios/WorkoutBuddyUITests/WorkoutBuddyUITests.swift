@@ -611,6 +611,79 @@ import XCTest
         XCTAssertFalse(app.keyboards.firstMatch.exists)
     }
 
+    func testDuoGutterListLayout() {
+        let app = launch(reset: true)
+        let start = app.buttons["welcomeStart"]
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+
+        let dumbbell = app.buttons["Dumbbell, don't have"]
+        XCTAssertTrue(dumbbell.waitForExistence(timeout: 15))
+        capture(app, "GutterGear")
+        let window = app.windows.firstMatch.frame
+        let isDuoCover = window.width > 440 && window.width < 500 && window.height < 700
+        if isDuoCover {
+            // Verify real hit-testing inside the 84 pt trailing gutter (the trailing status chip).
+            XCTAssertGreaterThan(dumbbell.frame.maxX, window.width - 30,
+                                 "Gear rows should extend into Duo's trailing gutter")
+            dumbbell.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            XCTAssertTrue(app.buttons["Dumbbell, have"].waitForExistence(timeout: 5),
+                          "Tapping inside Duo's trailing gutter must register")
+        } else {
+            dumbbell.tap()
+        }
+        app.buttons["onboardingNext"].tap()
+        XCTAssertTrue(app.buttons["athlete-female"].waitForExistence(timeout: 5))
+        app.buttons["onboardingNext"].tap()
+        let finish = app.buttons["finishSetup"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        finish.tap()
+
+        let settings = app.buttons["openSettings"]
+        let row = app.buttons["weeklyRoutineTitle"]
+        let startWorkout = app.buttons["startWorkout"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        XCTAssertTrue(startWorkout.waitForExistence(timeout: 5))
+        capture(app, "GutterToday")
+
+        if isDuoCover {
+            XCTAssertGreaterThan(row.frame.maxX, settings.frame.maxX + 40,
+                                 "Today list rows should extend into Duo's trailing gutter while header stays clear")
+            XCTAssertGreaterThan(startWorkout.frame.maxX, settings.frame.maxX + 40,
+                                 "Today CTA should align with full-width Duo list rows")
+            // Scroll the list so rows pass under the pinned header boundary and stay clear of the status pillar.
+            let scroll = app.scrollViews.firstMatch
+            scroll.swipeUp()
+            capture(app, "GutterTodayScrolled")
+            scroll.swipeDown()
+        }
+
+        // Expand inline preview and capture to verify scrolling/preview in the Duo gutter.
+        row.tap()
+        XCTAssertTrue(app.buttons["inlineDetails"].waitForExistence(timeout: 5))
+        capture(app, "GutterTodayExpanded")
+        row.tap()
+
+        // Verify Library list uses the gutter while search/header stays left of the pillar.
+        app.buttons["openLibrary"].tap()
+        let libraryRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "libraryResult-")).firstMatch
+        let libraryMic = app.buttons["librarySearch-mic"]
+        XCTAssertTrue(libraryRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(libraryMic.waitForExistence(timeout: 5))
+        capture(app, "GutterLibrary")
+        if isDuoCover {
+            XCTAssertGreaterThan(libraryRow.frame.maxX, libraryMic.frame.maxX + 40,
+                                 "Library rows should extend into Duo's trailing gutter while search stays clear")
+        }
+        app.buttons["libraryBack"].tap()
+
+        // Verify Journal list uses the gutter too.
+        app.buttons["openJournal"].tap()
+        XCTAssertTrue(app.staticTexts["JOURNAL"].waitForExistence(timeout: 5))
+        capture(app, "GutterJournal")
+    }
+
     func testInlineMotionAndSwap() throws {
         let app = XCUIApplication()
         app.launchArguments = Self.english + ["--uitesting", "--reset-test-state", "--coaching-test", "--motion-test", "--spoken", "dead bug"]
