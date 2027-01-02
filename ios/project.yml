@@ -70,7 +70,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.willemsavenue.workoutbuddy
         MARKETING_VERSION: "1.0.1"
-        CURRENT_PROJECT_VERSION: 26
+        CURRENT_PROJECT_VERSION: 27
         WORKOUT_CONTENT_PUBLIC_KEY: ''
         WORKOUT_DOWNLOAD_MOTIONS: 'NO'
         GENERATE_INFOPLIST_FILE: YES
